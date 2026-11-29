@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="heroTitle heroDesc">
+  <title id="heroTitle">RoamTV — an Xray/V2Ray proxy client for Android TV and Google TV</title>
+  <desc id="heroDesc">RoamTV name and value statement on the left; a remote-control diagram on the right labels the D-pad, OK, Back, Menu and Play/Pause keys.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0C1520"/>
+      <stop offset="0.6" stop-color="#090F17"/>
+      <stop offset="1" stop-color="#070B11"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.38" r="0.48">
+      <stop offset="0" stop-color="#4FD1C5" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#4FD1C5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="420" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="420" rx="28" fill="url(#glow)"/>
+  <rect x="1" y="1" width="1198" height="418" rx="27" fill="none" stroke="#1B2938"/>
+
+  <g id="brand-mark">
+    <rect x="56" y="48" width="56" height="56" rx="14" fill="#1B4BEF"/>
+    <path d="M70 64 L98 64 A4 4 0 0 1 102 68 L102 84 A4 4 0 0 1 98 88 L70 88 A4 4 0 0 1 66 84 L66 68 A4 4 0 0 1 70 64 Z"
+          fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M72 58 L82 64 M94 58 L86 64 M76 88 L75 92 M92 88 L93 92"
+          fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="84" cy="76" r="7" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+    <path d="M77 76 L91 76 M84 69 C80.5 72 80.5 80 84 83 C87.5 80 87.5 72 84 69Z"
+          fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+  </g>
+
+  <g id="title-block" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <text x="128" y="84" font-size="20" font-weight="600" fill="#8FA6BC" letter-spacing="0.4">Android TV proxy client</text>
+    <text x="56" y="186" font-size="92" font-weight="700" fill="#F7FAFC" letter-spacing="-2.5">RoamTV</text>
+    <text x="56" y="240" font-size="34" font-weight="600" fill="#DDE7F1">Your nodes, your subscriptions,</text>
+    <text x="56" y="282" font-size="34" font-weight="600" fill="#DDE7F1">all managed from the couch.</text>
+    <text x="56" y="324" font-size="20" fill="#93A8BC">No touch screen. No extra remote app.</text>
+    <text x="56" y="376" font-family="ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace"
+          font-size="19" fill="#7F95AA">API 26+ <tspan fill="#4FD1C5">·</tspan> GPLv3 <tspan fill="#4FD1C5">·</tspan> NO ADS <tspan fill="#4FD1C5">·</tspan> NO TELEMETRY</text>
+  </g>
+
+  <g id="remote-card">
+    <rect x="700" y="48" width="444" height="324" rx="20" fill="#0E1824" stroke="#223347"/>
+
+    <rect x="722" y="96" width="96" height="252" rx="28" fill="#101E2C" stroke="#2A3C50"/>
+    <circle cx="770" cy="116" r="4" fill="#1B3044"/>
+
+    <circle cx="770" cy="172" r="38" fill="none" stroke="#2F4459" stroke-width="2"/>
+    <path d="M764 145 L770 139 L776 145 M764 199 L770 205 L776 199 M743 166 L737 172 L743 178 M797 166 L803 172 L797 178"
+          fill="none" stroke="#7F95AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="770" cy="172" r="15" fill="#4FD1C5"/>
+
+    <circle cx="746" cy="238" r="13" fill="#16283A" stroke="#2F4459"/>
+    <path d="M751 233 L744 238 L751 243 M744 238 L753 238" fill="none" stroke="#8FA6BC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="794" cy="238" r="13" fill="#16283A" stroke="#2F4459"/>
+    <circle cx="789" cy="238" r="1.6" fill="#8FA6BC"/>
+    <circle cx="794" cy="238" r="1.6" fill="#8FA6BC"/>
+    <circle cx="799" cy="238" r="1.6" fill="#8FA6BC"/>
+
+    <circle cx="770" cy="292" r="15" fill="#16283A" stroke="#2F4459"/>
+    <path d="M767 286 L777 292 L767 298 Z" fill="#4FD1C5"/>
+    <rect x="758" y="330" width="24" height="3" rx="1.5" fill="#2F4459"/>
+  </g>
+
+  <g id="key-legend" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <text x="858" y="118" font-size="21" font-weight="600" fill="#F2F5F7">D-pad</text>
+    <text x="858" y="140" font-size="18" fill="#8EA2B5">Move focus</text>
+    <text x="858" y="166" font-size="21" font-weight="600" fill="#F2F5F7">OK</text>
+    <text x="858" y="188" font-size="18" fill="#8EA2B5">Select</text>
+    <text x="858" y="214" font-size="21" font-weight="600" fill="#F2F5F7">Back</text>
+    <text x="858" y="236" font-size="18" fill="#8EA2B5">Up one level</text>
+    <text x="858" y="262" font-size="21" font-weight="600" fill="#F2F5F7">Menu</text>
+    <text x="858" y="284" font-size="18" fill="#8EA2B5">Actions for this item</text>
+    <text x="858" y="332" font-size="18" fill="#8EA2B5"><tspan fill="#F2F5F7" font-weight="600">Play/Pause</tspan> · Quick connect</text>
+  </g>
+</svg>

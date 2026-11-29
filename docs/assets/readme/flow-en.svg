@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="180" viewBox="0 0 1200 180" role="img" aria-labelledby="flowTitle flowDesc">
+  <title id="flowTitle">Get started with RoamTV in three steps</title>
+  <desc id="flowDesc">Import a node or subscription, select a node, then connect and stay connected.</desc>
+  <rect width="1200" height="180" rx="24" fill="#0A1118" stroke="#1B2938"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <g id="step-1">
+      <rect x="56" y="34" width="46" height="28" rx="14" fill="#0E1B28" stroke="#2B4D5A"/>
+      <text x="79" y="54" text-anchor="middle" font-family="ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="19" font-weight="600" fill="#4FD1C5">01</text>
+      <text x="56" y="100" font-size="27" font-weight="600" fill="#F2F5F7">Import</text>
+      <text x="56" y="136" font-size="19" fill="#8EA2B5">Pair a phone · clipboard · file</text>
+    </g>
+
+    <g id="arrow-1" stroke="#2B4D5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M388 88 L420 88"/>
+      <path d="M412 80 L421 88 L412 96"/>
+    </g>
+
+    <g id="step-2">
+      <rect x="440" y="34" width="46" height="28" rx="14" fill="#0E1B28" stroke="#2B4D5A"/>
+      <text x="463" y="54" text-anchor="middle" font-family="ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="19" font-weight="600" fill="#4FD1C5">02</text>
+      <text x="440" y="100" font-size="27" font-weight="600" fill="#F2F5F7">Select a node</text>
+      <text x="440" y="136" font-size="19" fill="#8EA2B5">D-pad to move · OK to select</text>
+    </g>
+
+    <g id="arrow-2" stroke="#2B4D5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M772 88 L804 88"/>
+      <path d="M796 80 L805 88 L796 96"/>
+    </g>
+
+    <g id="step-3">
+      <rect x="824" y="34" width="46" height="28" rx="14" fill="#0E1B28" stroke="#2B4D5A"/>
+      <text x="847" y="54" text-anchor="middle" font-family="ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="19" font-weight="600" fill="#4FD1C5">03</text>
+      <text x="824" y="100" font-size="27" font-weight="600" fill="#F2F5F7">Connect</text>
+      <text x="824" y="136" font-size="19" fill="#8EA2B5">VPN consent on first VPN connect</text>
+    </g>
+  </g>
+</svg>

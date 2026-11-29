@@ -1,110 +1,83 @@
 [简体中文](README.md) | **English**
 
-# RoamTV
+![RoamTV — an Xray/V2Ray proxy client for Android TV and Google TV, with a remote key map](docs/assets/readme/hero-en.svg)
 
-![RoamTV](docs/assets/roamtv-banner.png)
-
-RoamTV is an Xray/V2Ray proxy client for **Android TV and Google TV**. It
-connects to a server or subscription you already have and is operated entirely
-with a TV remote: D-pad for focus, OK to select, Back to return one level, and
-Menu (or the on-screen More button) for the actions of the focused item.
+RoamTV is an Xray/V2Ray proxy client for **Android TV and Google TV**. Import the
+nodes or subscriptions you already have, then select, connect, and troubleshoot
+with a TV remote: no phone-style touch UI and no separate remote app.
 
 RoamTV does not provide proxy servers, accounts, or a VPN service. You need
-your own server or subscription from a provider you trust.
+your own server or subscription.
 
-![RoamTV Home screen](docs/assets/ui/en/home.png)
+[![Release](https://img.shields.io/github/v/release/fuzhengqu/RoamTV?label=release&labelColor=0B1420&color=4FD1C5&logo=github)](https://github.com/fuzhengqu/RoamTV/releases)
+[![API](https://img.shields.io/badge/API-26%2B-4FD1C5?labelColor=0B1420)](https://developer.android.com/about/versions/oreo)
+[![Downloads](https://img.shields.io/github/downloads/fuzhengqu/RoamTV/total?label=downloads&labelColor=0B1420&color=4FD1C5&logo=github)](https://github.com/fuzhengqu/RoamTV/releases)
+[![License](https://img.shields.io/badge/license-GPLv3-4FD1C5?labelColor=0B1420)](LICENSE)
 
-[![API](https://img.shields.io/badge/API-26%2B-yellow.svg?style=flat)](https://developer.android.com/about/versions/oreo)
-[![Kotlin Version](https://img.shields.io/badge/Kotlin-2.4.21-blue.svg)](https://kotlinlang.org)
-[![GitHub Releases](https://img.shields.io/github/downloads/fuzhengqu/RoamTV/latest/total?logo=github)](https://github.com/fuzhengqu/RoamTV/releases)
+## The remote is the interface
 
-## Who it is for
+![RoamTV Home screen in English: navigation, node list, action pane, and key hints](docs/assets/ui/en/home.png)
 
-- Android TV, Google TV, or an Android TV box running Android 8.0 (API 26) or
-  newer.
-- Users who already have a VLESS, VMess, Shadowsocks, Trojan, WireGuard, SOCKS,
-  or HTTP proxy server, or an Xray/V2Ray subscription.
-- Households that want to manage the connection from the couch, without a
-  phone-style touch UI or a separate remote app.
+One screen per task, with a 5% overscan-safe margin; focus rings and the
+key-hint bar stay visible. The D-pad moves focus, OK selects, Back returns one
+level, and Menu (or the on-screen More button) opens the actions for the focused
+item. On the home screen, Play/Pause connects or disconnects.
 
-## Features
+With a node selected, the action pane keeps Connect, Test, Edit, QR,
+subscription update, and Delete in one place. Settings offers Monet dynamic
+colour on Android 12+ (colour only).
 
-**Television-first UI**
+## Three steps
 
-- One screen per task, 5% overscan-safe layout, visible focus rings, and a
-  bottom key-hint bar.
-- Every action is reachable with the D-pad, OK, Back, and the Menu key.
-- Play/Pause connects or disconnects on the home screen.
-- The Home action pane keeps Connect/Disconnect, Test, Edit, QR, subscription
-  update, and Delete one click away.
+![Three steps: import a node or subscription, select a node, connect](docs/assets/readme/flow-en.svg)
 
-**Servers and subscriptions**
+Import on the TV, pick a node, and connect. See [Install](#install) for the full
+setup.
 
-- Manual server profiles and groups, including import from clipboard, a local
-  file, a phone pairing page (QR plus one-time code), or a full JSON
-  configuration.
-- Subscription groups with update, rename, and delete.
-- Server editor for VMess, VLESS, Shadowsocks, SOCKS, HTTP, Trojan, WireGuard,
-  MASQUE (+WARP), Hysteria2, and custom configurations. See
-  [Limitations](#limitations) for the protocols the bundled core can actually
-  carry.
-- Imports custom outbound JSON and full custom client configurations.
-- Search, sort, latency test, and live proxy speed.
-- Monet dynamic colour in Settings on Android 12+ (colour only).
-- xdrive transport with service, remote folder, secrets and extra JSON.
+## What it does
 
-**Routing and DNS**
+**Nodes and subscriptions** — Manual nodes and groups; update, rename, and
+delete subscriptions; search, sort, latency tests, and live proxy speed; xdrive
+transport with service, remote folder, secrets and extra JSON.
 
-- Routing rules with domain, IP, port, process, and inbound tags.
-- Domain strategy, DNS servers, and DNS routing.
-- Per-app proxy selection.
-- `geoip.dat` and `geosite.dat` live in the app-private `app_assets` directory.
-  The Asset files screen shows size and date and can replace them from a URL, a
-  local file, or Download all.
+**Import** — Clipboard, local file, a full JSON configuration, or a camera-free
+phone pairing page with a QR code and one-time code.
 
-**Connection modes**
+**Node editor** — VMess, VLESS, Shadowsocks, SOCKS, HTTP, Trojan, WireGuard,
+MASQUE (+WARP), Hysteria2, and custom configurations, plus custom outbound JSON
+and full custom client configurations. Hysteria2 is kept for editing and import
+compatibility; see [Protocols and ABIs](#protocols-and-abis) for what the
+bundled core can carry.
 
-- VPN mode: system-wide TUN through Xray and hev-socks5-tunnel.
-- Proxy-only mode: a local SOCKS/HTTP proxy without a system VPN.
-- Root mode: TUN through the bundled `libhevsockstun.so` binary.
+**Routing and DNS** — Domain, IP, port, process, and inbound-tag rules; domain
+strategy, DNS servers, DNS routing; per-app proxy.
 
-**Import without a camera**
+**Assets and operations** — `geoip.dat` and `geosite.dat` in the app-private
+`app_assets` directory, with size and date shown and updates from a URL, a local
+file, or Download all; connection logs, level selection and search;
+configuration backup and restore through the system document picker; update
+check, open-source licenses, and About with the bundled core versions.
 
-- The TV shows a QR code; the phone opens a local pairing page.
-- The phone sends the configuration over the LAN, encrypted with a one-time
-  session key and pairing code.
-- No camera, no account, and no cloud relay are involved.
+**Connection modes** — VPN mode builds a system TUN through Xray and
+hev-socks5-tunnel; proxy-only mode serves a local SOCKS/HTTP proxy; root mode
+builds a TUN through the bundled `libhevsockstun.so`.
 
-**Operations**
-
-- Connection logs with level selection and search.
-- Configuration backup and restore through the system document picker.
-- Update check, open-source licenses, and an About screen with the bundled
-  Xray and hev-socks5-tunnel versions.
-
-## Screenshots
+## Settings and more
 
 | Settings | More |
 |---|---|
-| ![Settings](docs/assets/ui/en/settings.png) | ![More](docs/assets/ui/en/more.png) |
+| ![English Settings screen: UI settings and toggles](docs/assets/ui/en/settings.png) | ![English More screen: logs, backup, update check, and About](docs/assets/ui/en/more.png) |
 
 ## Protocols and ABIs
 
-The bundled **Xray-core** carries:
+The bundled **Xray-core 26.11.9** carries VLESS (including Reality and XTLS
+flows), VMess, Shadowsocks, Trojan, WireGuard, MASQUE (+WARP), xdrive (Google
+Drive, S3, template, local), SOCKS/HTTP outbound, and custom JSON through
+single-outbound injection.
 
-- VLESS (including Reality and XTLS flows)
-- VMess
-- Shadowsocks
-- Trojan
-- WireGuard
-- MASQUE (+WARP)
-- xdrive (Google Drive, S3, template, local)
-- SOCKS and HTTP (outbound)
-- Custom outbound JSON (single outbound injection)
-
-Hysteria2 fields and share-link import exist in the editor for compatibility
-with imported configurations, but the bundled Xray core does not provide a
-Hysteria2 outbound. Use one of the protocols above for a working connection.
+Hysteria2 fields and share-link parsing remain for imported configurations, but
+the bundled Xray core has no Hysteria2 outbound. TUIC is not implemented. Use
+one of the protocols above for a working connection.
 
 Release APKs are built for:
 
@@ -116,6 +89,8 @@ Release APKs are built for:
 | `universal` | Any device; larger download |
 
 ## Install
+
+For Android TV, Google TV, and TV boxes running Android 8.0 (API 26) or newer.
 
 1. Open [Releases](https://github.com/fuzhengqu/RoamTV/releases) and download
    the APK matching your device ABI. `arm64-v8a` is the usual choice for a
@@ -141,11 +116,12 @@ not compile yourself.
 2. The TV shows a QR code and a short pairing code.
 3. Scan the QR code with the phone, enter the pairing code, and paste the
    configuration or subscription URL.
-4. The phone encrypts the payload and sends it to the TV over the local network.
-   The pairing session expires after a short time.
+4. The phone encrypts the payload with a one-time session key and pairing code,
+   then sends it to the TV over the local network. The pairing session expires
+   after a short time.
 
-The TV never opens a camera. The phone page is served by the TV and does not
-load third-party scripts.
+The TV never opens a camera, and pairing needs no account or cloud relay. The
+phone page is served by the TV and does not load third-party scripts.
 
 ## Privacy
 
