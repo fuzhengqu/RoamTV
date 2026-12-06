@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -861,7 +862,12 @@ private fun DetailPane(
             TvCompactButton(
                 text = stringResource(R.string.action_delete),
                 onClick = { onDelete(server) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // tv-material 1.1.0 keeps disabled clickable surfaces focusable
+                    // (b/302955429), leaving an invisible focus ring on Delete while connected.
+                    // Remove this once an upgraded tv-material no longer focuses disabled surfaces.
+                    .focusProperties { canFocus = !isActive },
                 enabled = !isActive,
                 centerContent = true,
             )
