@@ -6,8 +6,12 @@ include the matching submodule revisions.
 
 | Component | Version | Revision | Build source |
 |---|---|---|---|
-| Xray-core (AndroidLibXrayLite) | 26.11.9 | `b5a3770` | `AndroidLibXrayLite` submodule; CI downloads `libv2ray.aar` from the matching release tag |
+| Xray-core (AndroidLibXrayLite) | 26.11.9 | `00cddceb` (`v26.12.2`) | `AndroidLibXrayLite` submodule; CI downloads `libv2ray.aar` from the matching release tag |
 | hev-socks5-tunnel | 2.19.3 | `c5584fe` | `hev-socks5-tunnel` submodule, built by `compile-hevtun.sh` for all four ABIs |
+
+AndroidLibXrayLite `v26.12.2` keeps Xray-core 26.11.9 and adds the zstd
+CVE-2026-116591 and GO-2026-6278 dependency fixes, bounded TLS/QUIC certificate
+probes and fixes for races in the Android process and asset callbacks.
 
 sing-box is not embedded. Adding it would be a second core integration, not a
 version bump.
