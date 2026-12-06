@@ -144,11 +144,12 @@ git push origin v0.01
 ### 4. GitHub Release
 
 Create the release before uploading assets so the bilingual notes are the
-release body:
+release body. The release title is exactly `RoamTV v<version>`; do not append a
+tagline, summary or translation. Put those in the release notes body.
 
 ```bash
 gh release create v0.01 \
-  --title "RoamTV v0.01 - First public test build / 首个公开测试版" \
+  --title "RoamTV v0.01" \
   --notes-file docs/releases/v0.01.md \
   --prerelease
 ```

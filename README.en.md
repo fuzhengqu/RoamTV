@@ -83,8 +83,8 @@ Release APKs are built for:
 
 | ABI | Typical device |
 |---|---|
+| `arm64-v8a` | Current 64-bit TVs and TV boxes (recommended) |
 | `armeabi-v7a` | Older 32-bit TVs and TV boxes |
-| `arm64-v8a` | Most current TVs and boxes |
 | `x86` / `x86_64` | Emulators and Intel-based boxes |
 | `universal` | Any device; larger download |
 
@@ -93,8 +93,8 @@ Release APKs are built for:
 For Android TV, Google TV, and TV boxes running Android 8.0 (API 26) or newer.
 
 1. Open [Releases](https://github.com/fuzhengqu/RoamTV/releases) and download
-   the APK matching your device ABI. `arm64-v8a` is the usual choice for a
-   current TV; `armeabi-v7a` is for older 32-bit devices.
+   `RoamTV_<version>_arm64-v8a.apk` first; use `armeabi-v7a` only for older
+   32-bit devices, or `universal` when the ABI is unknown.
 2. Allow installation from the file manager or browser you use, then open the
    APK on the TV.
 3. Or sideload with ADB:

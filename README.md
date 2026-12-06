@@ -55,8 +55,8 @@ Hysteria2 的编辑字段和分享链接解析仍保留，以兼容导入的配�
 
 | ABI | 典型设备 |
 |---|---|
+| `arm64-v8a` | 当前主流 64 位电视和电视盒子（首选） |
 | `armeabi-v7a` | 较老的 32 位电视和电视盒子 |
-| `arm64-v8a` | 大多数当前电视和盒子 |
 | `x86` / `x86_64` | 模拟器和 Intel 平台盒子 |
 | `universal` | 任意设备，体积更大 |
 
@@ -64,7 +64,7 @@ Hysteria2 的编辑字段和分享链接解析仍保留，以兼容导入的配�
 
 适用于 Android 8.0（API 26）及以上的 Android TV、Google TV 和电视盒子。
 
-1. 打开 [Releases](https://github.com/fuzhengqu/RoamTV/releases)，下载与设备 ABI 匹配的 APK。常见电视用 `arm64-v8a`，较老的 32 位设备用 `armeabi-v7a`。
+1. 打开 [Releases](https://github.com/fuzhengqu/RoamTV/releases)，优先下载 `RoamTV_<版本>_arm64-v8a.apk`；只有较老的 32 位设备才用 `armeabi-v7a`。不确定设备架构时下载 `universal` 包。
 2. 允许文件管理器或浏览器安装应用，然后在电视上打开 APK。
 3. 也可以使用 ADB 侧载：
 
