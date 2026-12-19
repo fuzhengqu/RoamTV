@@ -8,11 +8,13 @@ import com.tencent.mmkv.MMKV
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tv.roam.client.AppConfig
 import tv.roam.client.R
 import tv.roam.client.dto.entities.WebDavConfig
@@ -82,12 +84,24 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     }
 
     private fun saveWebDav(config: WebDavConfig) {
-        viewModelScope.launch(Dispatchers.IO) {
-            MmkvManager.encodeWebDavConfig(config)
-            _uiState.value = _uiState.value.copy(
-                webDavConfig = config,
-                messageRes = R.string.toast_success,
-            )
+        viewModelScope.launch {
+            try {
+                val saved = withContext(Dispatchers.IO) { MmkvManager.encodeWebDavConfig(config) }
+                if (saved) {
+                    _uiState.value = _uiState.value.copy(
+                        webDavConfig = config,
+                        messageRes = R.string.toast_success,
+                    )
+                } else {
+                    LogUtil.e(AppConfig.TAG, "WebDAV configuration write rejected")
+                    _uiState.value = _uiState.value.copy(messageRes = R.string.toast_failure)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to save WebDAV configuration", e)
+                _uiState.value = _uiState.value.copy(messageRes = R.string.toast_failure)
+            }
         }
     }
 
@@ -299,21 +313,28 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    private suspend fun performRestore(zipFile: File): Boolean = runCatching {
+    private suspend fun performRestore(zipFile: File): Boolean {
         val backupDir = File(app.cacheDir, "restore_${System.nanoTime()}")
         try {
             if (!ZipUtil.unzipToFolder(zipFile, backupDir.absolutePath)) {
-                return@runCatching false
+                return false
             }
-            val count = MMKV.restoreAllFromDirectory(backupDir.absolutePath)
+            if (MMKV.restoreAllFromDirectory(backupDir.absolutePath) <= 0) {
+                return false
+            }
+            _uiState.value = _uiState.value.copy(
+                webDavConfig = MmkvManager.decodeWebDavConfig(),
+            )
             SettingsChangeManager.makeSetupGroupTab()
             SettingsChangeManager.makeRestartService()
-            count > 0
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to restore backup", e)
+            return false
         } finally {
             backupDir.deleteRecursively()
         }
-    }.getOrElse { e ->
-        LogUtil.e(AppConfig.TAG, "Failed to restore backup", e)
-        false
     }
 }

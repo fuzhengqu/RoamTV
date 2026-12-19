@@ -75,7 +75,7 @@ out. `ACCESS_LOCAL_NETWORK` is required on Android 17+.
 
 - Android project: `android/`
 - compileSdk/targetSdk 37, minSdk 26
-- AGP 9.5.1, Gradle 9.8.2, Kotlin 2.4.21
+- AGP 9.5.3, Gradle 9.9.4, Kotlin 2.4.21
 - Compose BOM 2026.09.00, tv-material 1.1.0, tv-foundation 1.0.0
 - Project-local JDK under `.tooling/`; no system environment changes
 

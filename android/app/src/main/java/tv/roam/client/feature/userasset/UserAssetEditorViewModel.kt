@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tv.roam.client.AppConfig
 import tv.roam.client.R
 import tv.roam.client.dto.entities.AssetUrlItem
@@ -100,71 +101,92 @@ class UserAssetEditorViewModel(application: Application) : BaseViewModel(applica
 
     private fun save() {
         val state = _uiState.value
-        if (state.isLoading || state.isFileAsset) return
+        if (state.isLoading || state.isFileAsset || isLoading.value) return
         val remarks = state.remarks.trim()
         val url = state.url.trim()
-        val duplicate = remarks.isNotEmpty() && MmkvManager.decodeAssetUrls().any {
-            it.guid != state.guid && it.assetUrl.remarks == remarks
-        }
-        val errors = validateAssetEditor(remarks, url, duplicate)
-        if (errors.isNotEmpty()) {
-            _uiState.value = state.copy(errors = errors)
-            return
-        }
-
         _uiState.value = state.copy(remarks = remarks, url = url, errors = emptyMap())
-        viewModelScope.launch(Dispatchers.IO) {
+        launchLoading {
             try {
-                val existing = if (state.guid.isEmpty()) null else MmkvManager.decodeAsset(state.guid)
-                if (existing != null) {
-                    runCatching { File(assetDir(), existing.remarks).delete() }
-                        .onFailure {
-                            LogUtil.e(AppConfig.TAG, "Failed to delete edited asset file", it)
-                        }
+                val result = withContext(Dispatchers.IO) {
+                    saveAsset(state.guid, remarks, url)
                 }
-                val assetId = state.guid.ifEmpty { Utils.getUuid() }
-                val item = existing ?: AssetUrlItem()
-                item.remarks = remarks
-                item.url = url
-                MmkvManager.encodeAsset(assetId, item)
-                _uiState.value = _uiState.value.copy(
-                    guid = assetId,
-                    isNew = false,
-                    saved = true,
-                )
+                _uiState.value = when (result) {
+                    is AssetEditorSaveResult.ValidationErrors -> _uiState.value.copy(
+                        errors = result.errors,
+                    )
+                    is AssetEditorSaveResult.Saved -> _uiState.value.copy(
+                        guid = result.guid,
+                        isNew = false,
+                        saved = true,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to save asset URL", e)
+                LogUtil.e(AppConfig.TAG, "Failed to save asset URL: assetId=${state.guid.ifEmpty { "new" }}", e)
                 _uiState.value = _uiState.value.copy(generalError = R.string.toast_failure)
             }
         }
+    }
+
+    private fun saveAsset(guid: String, remarks: String, url: String): AssetEditorSaveResult {
+        val duplicate = remarks.isNotEmpty() && MmkvManager.decodeAssetUrls().any {
+            it.guid != guid && it.assetUrl.remarks == remarks
+        }
+        val errors = validateAssetEditor(remarks, url, duplicate)
+        if (errors.isNotEmpty()) {
+            return AssetEditorSaveResult.ValidationErrors(errors)
+        }
+        val existing = if (guid.isEmpty()) null else MmkvManager.decodeAsset(guid)
+        val assetId = guid.ifEmpty { Utils.getUuid() }
+        val updated = existing?.copy(remarks = remarks, url = url)
+            ?: AssetUrlItem(remarks = remarks, url = url)
+        check(MmkvManager.encodeAsset(assetId, updated)) { "Asset storage rejected the write for $assetId" }
+        if (existing != null && existing != updated) {
+            removeOldDownload(assetId, existing.remarks)
+        }
+        return AssetEditorSaveResult.Saved(assetId)
     }
 
     private fun delete() {
         val state = _uiState.value
-        if (state.guid.isEmpty()) return
-        viewModelScope.launch(Dispatchers.IO) {
+        if (state.guid.isEmpty() || isLoading.value) return
+        launchLoading {
             try {
-                val item = MmkvManager.decodeAsset(state.guid)
-                if (item != null) {
-                    runCatching { File(assetDir(), item.remarks).delete() }
-                        .onFailure {
-                            LogUtil.e(AppConfig.TAG, "Failed to delete asset file", it)
-                        }
+                withContext(Dispatchers.IO) {
+                    val item = MmkvManager.decodeAsset(state.guid)
+                    MmkvManager.removeAssetUrl(state.guid)
+                    if (item != null) removeOldDownload(state.guid, item.remarks)
                 }
-                MmkvManager.removeAssetUrl(state.guid)
                 _uiState.value = _uiState.value.copy(deleted = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to delete asset source", e)
+                LogUtil.e(AppConfig.TAG, "Failed to delete asset source: assetId=${state.guid}", e)
                 _uiState.value = _uiState.value.copy(generalError = R.string.toast_failure)
             }
         }
     }
 
+    private fun removeOldDownload(assetId: String, name: String) {
+        if (!isLocalAssetFileName(name)) return
+        val dir = assetDir()
+        try {
+            val file = File(dir, name)
+            if (file.isFile && !file.delete()) {
+                LogUtil.w(AppConfig.TAG, "Failed to delete old asset for $assetId")
+            }
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to delete old asset for $assetId", e)
+        }
+    }
+
     private fun assetDir(): File = File(Utils.userAssetPath(app))
+}
+
+private sealed interface AssetEditorSaveResult {
+    data class ValidationErrors(val errors: Map<AssetEditorField, Int>) : AssetEditorSaveResult
+    data class Saved(val guid: String) : AssetEditorSaveResult
 }
 
 internal fun validateAssetEditor(

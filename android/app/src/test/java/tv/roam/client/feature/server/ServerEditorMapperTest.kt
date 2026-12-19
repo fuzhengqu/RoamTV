@@ -9,6 +9,7 @@ import tv.roam.client.AppConfig
 import tv.roam.client.R
 import tv.roam.client.dto.entities.ProfileItem
 import tv.roam.client.enums.EConfigType
+import tv.roam.client.enums.NetworkType
 
 class ServerEditorMapperTest {
 
@@ -194,6 +195,42 @@ class ServerEditorMapperTest {
         assertTrue(fields.contains(ServerField.XhttpExtra))
         assertTrue(fields.contains(ServerField.BrowserDialerMode))
         assertTrue(fields.contains(ServerField.XhttpMode))
+    }
+
+    @Test
+    fun `transport changes reset only incompatible tcp and kcp headers`() {
+        val tcpHttp = ServerEditorMapper.initialState(EConfigType.VMESS).copy(
+            values = mapOf(
+                ServerField.Network to NetworkType.TCP.type,
+                ServerField.HeaderType to "http",
+            ),
+        )
+        val kcpSrtp = ServerEditorMapper.initialState(EConfigType.VMESS).copy(
+            values = mapOf(
+                ServerField.Network to NetworkType.KCP.type,
+                ServerField.HeaderType to "srtp",
+            ),
+        )
+
+        val toKcp = ServerEditorMapper.networkChangeValues(tcpHttp, NetworkType.KCP.type)
+        assertEquals("kcp", toKcp[ServerField.Network])
+        assertEquals("none", toKcp[ServerField.HeaderType])
+
+        val toTcp = ServerEditorMapper.networkChangeValues(kcpSrtp, NetworkType.TCP.type)
+        assertEquals("tcp", toTcp[ServerField.Network])
+        assertEquals("none", toTcp[ServerField.HeaderType])
+
+        val sameKcp = ServerEditorMapper.networkChangeValues(kcpSrtp, NetworkType.KCP.type)
+        assertEquals("srtp", sameKcp[ServerField.HeaderType])
+
+        val toWs = ServerEditorMapper.networkChangeValues(tcpHttp, NetworkType.WS.type)
+        assertEquals("http", toWs[ServerField.HeaderType])
+
+        val kcpAgain = ServerEditorMapper.networkChangeValues(
+            kcpSrtp.copy(values = kcpSrtp.values + (ServerField.Network to NetworkType.WS.type)),
+            NetworkType.KCP.type,
+        )
+        assertEquals("srtp", kcpAgain[ServerField.HeaderType])
     }
 }
 

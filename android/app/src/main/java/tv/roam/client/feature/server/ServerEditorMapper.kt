@@ -238,6 +238,37 @@ object ServerEditorMapper {
         )
     }
 
+    /** Dropdown selection applied to transport values without clearing unrelated edited fields. */
+    fun networkChangeValues(
+        state: ServerEditorState,
+        network: String,
+    ): Map<ServerField, String> {
+        val values = LinkedHashMap(state.values)
+        val previous = values[ServerField.Network]
+        values[ServerField.Network] = network
+        if (network != previous) {
+            val headers = headerOptionsFor(network)
+            if (headers != null && values[ServerField.HeaderType] !in headers) {
+                values[ServerField.HeaderType] = "none"
+            }
+        }
+        return values
+    }
+
+    private fun headerOptionsFor(network: String): Set<String>? = when (network) {
+        NetworkType.TCP.type -> setOf("none", "http")
+        NetworkType.KCP.type -> setOf(
+            "none",
+            "srtp",
+            "utp",
+            "wechat-video",
+            "dtls",
+            "wireguard",
+            "dns",
+        )
+        else -> null
+    }
+
     /** A running/selected profile is deleted through the Home flow, never here. */
     fun canDelete(guid: String, selectedGuid: String?): Boolean =
         guid.isNotBlank() && guid != selectedGuid

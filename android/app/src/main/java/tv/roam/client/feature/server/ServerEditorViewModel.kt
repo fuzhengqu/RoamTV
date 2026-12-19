@@ -92,7 +92,11 @@ class ServerEditorViewModel(
     private fun updateValue(field: ServerField, value: String) {
         val current = _uiState.value
         _uiState.value = current.copy(
-            values = current.values + (field to value),
+            values = if (field == ServerField.Network) {
+                ServerEditorMapper.networkChangeValues(current, value)
+            } else {
+                current.values + (field to value)
+            },
             errors = current.errors - field,
             generalError = null,
         )

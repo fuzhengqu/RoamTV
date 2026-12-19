@@ -109,10 +109,13 @@ class RoutingListViewModel(application: Application) : AndroidViewModel(applicat
     private fun delete(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                dataSource.deleteRule(id)
-                load()
+                if (dataSource.deleteRule(id)) {
+                    load()
+                } else {
+                    _uiState.value = _uiState.value.copy(messageRes = R.string.toast_failure)
+                }
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to delete routing rule", e)
+                LogUtil.e(AppConfig.TAG, "Failed to delete routing rule: $id", e)
                 _uiState.value = _uiState.value.copy(messageRes = R.string.toast_failure)
             }
         }
@@ -123,12 +126,12 @@ class RoutingListViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.value = _uiState.value.copy(isImporting = true)
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                dataSource.importPreset(type)
+                val success = dataSource.importPreset(type)
                 _uiState.value = _uiState.value.copy(
                     isImporting = false,
-                    messageRes = R.string.toast_success,
+                    messageRes = if (success) R.string.toast_success else R.string.toast_failure,
                 )
-                load()
+                if (success) load()
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to import routing preset", e)
                 _uiState.value = _uiState.value.copy(
@@ -244,7 +247,13 @@ class RoutingEditorViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val rule = RoutingRules.toRuleset(state, initial)
-                dataSource.saveRule(rule)
+                if (!dataSource.saveRule(rule)) {
+                    _uiState.value = _uiState.value.copy(
+                        isSaving = false,
+                        generalError = R.string.toast_failure,
+                    )
+                    return@launch
+                }
                 initial = rule
                 _uiState.value = _uiState.value.copy(
                     ruleId = rule.id,
@@ -252,7 +261,7 @@ class RoutingEditorViewModel(application: Application) : AndroidViewModel(applic
                     saved = true,
                 )
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to save routing rule", e)
+                LogUtil.e(AppConfig.TAG, "Failed to save routing rule: ruleId=${state.ruleId.ifBlank { "new" }}", e)
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
                     generalError = R.string.toast_failure,
@@ -266,10 +275,13 @@ class RoutingEditorViewModel(application: Application) : AndroidViewModel(applic
         if (state.ruleId.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                dataSource.deleteRule(state.ruleId)
-                _uiState.value = _uiState.value.copy(deleted = true)
+                if (dataSource.deleteRule(state.ruleId)) {
+                    _uiState.value = _uiState.value.copy(deleted = true)
+                } else {
+                    _uiState.value = _uiState.value.copy(generalError = R.string.toast_failure)
+                }
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to delete routing rule", e)
+                LogUtil.e(AppConfig.TAG, "Failed to delete routing rule: ruleId=${state.ruleId}", e)
                 _uiState.value = _uiState.value.copy(generalError = R.string.toast_failure)
             }
         }

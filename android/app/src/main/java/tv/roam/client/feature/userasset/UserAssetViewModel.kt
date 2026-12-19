@@ -52,6 +52,11 @@ internal fun sanitizeAssetFileName(raw: String?): String? {
     return name?.takeIf { it.isNotEmpty() && it != "." && it != ".." }
 }
 
+internal fun isLocalAssetFileName(name: String): Boolean =
+    name.isNotEmpty() &&
+        name.none { it == '\u0000' } &&
+        sanitizeAssetFileName(name) == name
+
 class UserAssetViewModel(application: Application) : BaseViewModel(application) {
     private val builtInGeoFiles = listOf(AppConfig.GEOSITE_DAT, AppConfig.GEOIP_DAT, AppConfig.GEOIP_ONLY_CN_PRIVATE_DAT)
 
@@ -134,7 +139,11 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
             }
 
             val assetId = Utils.getUuid()
-            MmkvManager.encodeAsset(assetId, AssetUrlItem(name, FILE_ASSET_URL))
+            if (!MmkvManager.encodeAsset(assetId, AssetUrlItem(name, FILE_ASSET_URL))) {
+                LogUtil.e(AppConfig.TAG, "Asset storage rejected the imported file record: $assetId")
+                _uiState.value = _uiState.value.copy(messageRes = R.string.toast_failure)
+                return@launch
+            }
             val copied = runCatching {
                 val input = app.contentResolver.openInputStream(uri)
                     ?: return@runCatching false

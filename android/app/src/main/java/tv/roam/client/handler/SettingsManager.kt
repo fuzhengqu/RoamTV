@@ -76,33 +76,33 @@ object SettingsManager {
      * Reset routing rulesets from presets.
      * @param context The application context.
      * @param type The routing preset type.
+     * @return The saved rules, including locked entries, or null on failure.
      */
-    fun resetRoutingRulesetsFromPresets(context: Context, type: RoutingType) {
-        val rulesetList = getPresetRoutingRulesets(context, type) ?: return
-        resetRoutingRulesetsCommon(rulesetList)
+    fun resetRoutingRulesetsFromPresets(context: Context, type: RoutingType): List<RulesetItem>? {
+        val rulesetList = getPresetRoutingRulesets(context, type) ?: return null
+        return resetRoutingRulesetsCommon(rulesetList)
     }
 
     /**
      * Reset routing rulesets.
      * @param content The content of the rulesets.
-     * @return True if successful, false otherwise.
+     * @return The saved rules, including locked entries, or null on failure.
      */
-    fun resetRoutingRulesets(content: String?): Boolean {
+    fun resetRoutingRulesets(content: String?): List<RulesetItem>? {
         if (content.isNullOrEmpty()) {
-            return false
+            return null
         }
 
         try {
             val rulesetList = JsonUtil.fromJsonSafe(content, Array<RulesetItem>::class.java)?.toMutableList()
             if (rulesetList.isNullOrEmpty()) {
-                return false
+                return null
             }
 
-            resetRoutingRulesetsCommon(rulesetList)
-            return true
+            return resetRoutingRulesetsCommon(rulesetList)
         } catch (e: Exception) {
             LogUtil.e(ANG_PACKAGE, "Failed to reset routing rulesets", e)
-            return false
+            return null
         }
     }
 
@@ -110,7 +110,7 @@ object SettingsManager {
      * Common method to reset routing rulesets.
      * @param rulesetList The list of rulesets.
      */
-    private fun resetRoutingRulesetsCommon(rulesetList: MutableList<RulesetItem>) {
+    private fun resetRoutingRulesetsCommon(rulesetList: MutableList<RulesetItem>): List<RulesetItem>? {
         val rulesetNew: MutableList<RulesetItem> = mutableListOf()
         MmkvManager.decodeRoutingRulesets()?.forEach { key ->
             if (key.locked == true) {
@@ -120,7 +120,7 @@ object SettingsManager {
 
         rulesetNew.addAll(rulesetList)
         rulesetNew.ensureUniqueIds()
-        MmkvManager.encodeRoutingRulesets(rulesetNew)
+        return if (MmkvManager.encodeRoutingRulesets(rulesetNew)) rulesetNew else null
     }
 
     /**
@@ -142,8 +142,8 @@ object SettingsManager {
      * @param index The index of the ruleset.
      * @param ruleset The RulesetItem to save.
      */
-    fun saveRoutingRuleset(index: Int, ruleset: RulesetItem?) {
-        if (ruleset == null) return
+    fun saveRoutingRuleset(index: Int, ruleset: RulesetItem?): Boolean {
+        if (ruleset == null) return false
 
         var rulesetList = MmkvManager.decodeRoutingRulesets()
         if (rulesetList.isNullOrEmpty()) {
@@ -155,21 +155,21 @@ object SettingsManager {
         } else {
             rulesetList[index] = ruleset
         }
-        MmkvManager.encodeRoutingRulesets(rulesetList)
+        return MmkvManager.encodeRoutingRulesets(rulesetList)
     }
 
     /**
      * Remove a routing ruleset by index.
      * @param index The index of the ruleset.
      */
-    fun removeRoutingRuleset(index: Int) {
-        if (index < 0) return
+    fun removeRoutingRuleset(index: Int): Boolean {
+        if (index < 0) return false
 
         val rulesetList = MmkvManager.decodeRoutingRulesets()
-        if (rulesetList.isNullOrEmpty()) return
+        if (rulesetList.isNullOrEmpty()) return false
 
         rulesetList.removeAt(index)
-        MmkvManager.encodeRoutingRulesets(rulesetList)
+        return MmkvManager.encodeRoutingRulesets(rulesetList)
     }
 
     /**
@@ -189,14 +189,14 @@ object SettingsManager {
         if (config.configType == EConfigType.CUSTOM) {
             val raw = MmkvManager.decodeServerRaw(guid) ?: return false
             val v2rayConfig = JsonUtil.fromJsonSafe(raw, V2rayConfig::class.java)
-            val exist = v2rayConfig?.routing?.rules?.filter { it.outboundTag == TAG_DIRECT }?.any {
+            val exist = v2rayConfig?.routing?.rules?.filter { it.process.isNullOrEmpty() && it.outboundTag == TAG_DIRECT }?.any {
                 it.domain?.contains(GEOSITE_PRIVATE) == true || it.ip?.contains(GEOIP_PRIVATE) == true
             }
             return exist == true
         }
 
         val rulesetItems = MmkvManager.decodeRoutingRulesets()
-        val exist = rulesetItems?.filter { it.enabled && it.outboundTag == TAG_DIRECT }?.any {
+        val exist = rulesetItems?.filter { it.appliesToAllApps && it.outboundTag == TAG_DIRECT }?.any {
             it.domain?.contains(GEOSITE_PRIVATE) == true || it.ip?.contains(GEOIP_PRIVATE) == true
         }
         return exist == true

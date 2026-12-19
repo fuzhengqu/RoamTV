@@ -18,6 +18,27 @@ class RoutingRulesTest {
     }
 
     @Test
+    fun `unchanged domain text preserves comma containing regex and original list`() {
+        val original = listOf("regexp:^foo,(bar|baz)$", "domain:example.org")
+        val state = RoutingRules.fromRuleset(RulesetItem(id = "rule-1", remarks = "Regex", domain = original))
+
+        val restored = RoutingRules.toRuleset(state, RulesetItem(id = "rule-1", remarks = "Regex", domain = original))
+
+        assertEquals(original, restored.domain)
+    }
+
+    @Test
+    fun `edited domain text is split and trimmed`() {
+        val original = listOf("domain:old.example")
+        val edited = listOf("regexp:^foo,(bar|baz)$", " domain:new.example ")
+
+        assertEquals(
+            listOf("regexp:^foo", "(bar|baz)$", "domain:new.example"),
+            RoutingRules.resolveRoutingDomains(edited.joinToString(","), original),
+        )
+    }
+
+    @Test
     fun `missing ids are generated once`() {
         val rules = mutableListOf(
             RulesetItem(id = "", remarks = "one"),

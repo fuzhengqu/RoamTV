@@ -66,6 +66,12 @@ object RoutingRules {
             .filter { it.isNotEmpty() }
             .takeIf { it.isNotEmpty() }
 
+    fun resolveRoutingDomains(text: String, original: List<String>?): List<String>? {
+        // Do not parse the display string again: a saved regexp can contain commas.
+        if (text == original?.joinToString(",").orEmpty()) return original
+        return splitList(text)
+    }
+
     fun ensureIds(rules: MutableList<RulesetItem>): Boolean = rules.ensureUniqueIds()
 
     fun fromRuleset(rule: RulesetItem): RoutingEditorState {
@@ -123,7 +129,7 @@ object RoutingRules {
         rule.remarks = state.value(RoutingField.Remarks).trim()
         rule.enabled = state.isOn(RoutingField.Enabled)
         rule.locked = state.isOn(RoutingField.Locked)
-        rule.domain = splitList(state.value(RoutingField.Domain))
+        rule.domain = resolveRoutingDomains(state.value(RoutingField.Domain), existing?.domain)
         rule.ip = splitList(state.value(RoutingField.Ip))
         rule.process = splitList(state.value(RoutingField.Process))
         rule.protocol = splitList(state.value(RoutingField.Protocol))

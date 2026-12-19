@@ -73,6 +73,7 @@ class MainRepository(
                     requestId
                 )
                 AppConfig.MSG_MEASURE_CONFIG_CANCEL -> MainServiceEvent.MeasureConfigCancelled(requestId)
+                AppConfig.MSG_SUB_UPDATE_FINISH -> MainServiceEvent.SubUpdateFinish
                 AppConfig.MSG_TRAFFIC_UPDATE -> safeIntent
                     .serializable<TrafficSample>("content")
                     ?.let { MainServiceEvent.TrafficUpdate(it) }

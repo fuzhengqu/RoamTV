@@ -172,11 +172,9 @@ object RootProxyManager {
             // mark the device's own packets into the tun (Root mode only)
             if (captureDeviceTraffic) {
                 append(buildMangleMarking("iptables", appUid, perAppEnabled, bypassApps, selectedUids))
-                // DNS DNAT: rewrite DNS queries destined for LAN/private resolvers to a
-                // public IP so the core's routing engine can resolve them via the configured
-                // remote DNS (dns-out) instead of falling through to a geoip:private → direct
-                // rule that sends the query back to the LAN resolver (ISP DNS poisoning /
-                // CDN mis-resolution). Mirrors the tethered-client DNAT in buildLanShareSetup.
+                // DNS DNAT: rewrite marked DNS queries (both LAN/private resolvers and public
+                // carrier/ISP resolvers) to a configured remote DNS IP (or public fallback) so
+                // geoip:private / geoip:cn -> direct rules cannot hijack them before dns-out.
                 append(buildDnsDnat("iptables"))
             }
             // optionally route hotspot / USB-tethered clients through the tun too
@@ -272,7 +270,7 @@ object RootProxyManager {
      * - bypass mode: the selected apps go fully direct, everything else is captured;
      * - proxy mode: only the selected apps are captured.
      */
-    private fun buildMangleMarking(
+    internal fun buildMangleMarking(
         cmd: String,
         appUid: Int,
         perAppEnabled: Boolean,
@@ -338,21 +336,27 @@ object RootProxyManager {
      *
      * Uses the same resolver-selection logic as [buildLanShareSetup].
      */
-    private fun buildDnsDnat(cmd: String): String {
+    internal fun buildDnsDnat(
+        cmd: String,
+        remoteDnsServers: List<String> = SettingsManager.getRemoteDnsServers(),
+    ): String {
         val dnsChain = AppConfig.ROOT_DNS_OUT_CHAIN
-        val dns = SettingsManager.getRemoteDnsServers()
-            .firstOrNull { Utils.isPureIpAddress(it) && !it.contains(":") }
-            ?: AppConfig.ROOT_LAN_DNS
-        val lanCidrs = if (cmd == "ip6tables") bypassCidrsV6 else bypassCidrs
+        val v6 = cmd == "ip6tables"
+        val dns = remoteDnsServers
+            .firstOrNull { Utils.isPureIpAddress(it) && it.contains(":") == v6 }
+            ?: if (v6) AppConfig.ROOT_LAN_DNS_V6 else AppConfig.ROOT_LAN_DNS
         return buildString {
+            // Most stock kernels have no ip6tables nat table: skip cleanly instead of failing.
+            if (v6) appendLine("if $cmd -t nat -S OUTPUT >/dev/null 2>&1; then")
             appendLine("$cmd -t nat -N $dnsChain 2>/dev/null || true")
             appendLine("$cmd -t nat -F $dnsChain")
-            lanCidrs.forEach {
-                appendLine("$cmd -t nat -A $dnsChain -d $it -p udp --dport 53 -j DNAT --to $dns")
-                appendLine("$cmd -t nat -A $dnsChain -d $it -p tcp --dport 53 -j DNAT --to $dns")
-            }
+            // Only rewrite queries already marked into the tun. Unmarked ones (the core's own
+            // direct/domestic DNS, bypassed apps) must still reach the resolver they asked for.
+            appendLine("$cmd -t nat -A $dnsChain -m mark --mark $MARK -p udp --dport 53 -j DNAT --to-destination $dns")
+            appendLine("$cmd -t nat -A $dnsChain -m mark --mark $MARK -p tcp --dport 53 -j DNAT --to-destination $dns")
             appendLine("$cmd -t nat -D OUTPUT -j $dnsChain 2>/dev/null || true")
             appendLine("$cmd -t nat -A OUTPUT -j $dnsChain")
+            if (v6) appendLine("fi")
         }
     }
 

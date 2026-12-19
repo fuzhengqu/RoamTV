@@ -35,16 +35,21 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
 
     fun update(position: Int, item: RulesetItem) {
         if (position in rulesets.indices) {
+            if (!SettingsManager.saveRoutingRuleset(position, item)) return
             rulesets[position] = item
-            SettingsManager.saveRoutingRuleset(position, item)
             _rulesetsFlow.value = rulesets.toList()
         }
     }
 
     fun move(fromPosition: Int, toPosition: Int) {
+        val snapshot = rulesets.toList()
         if (rulesets.moveItem(fromPosition, toPosition)) {
-            MmkvManager.encodeRoutingRulesets(rulesets)
-            _rulesetsFlow.value = rulesets.toList()
+            if (MmkvManager.encodeRoutingRulesets(rulesets)) {
+                _rulesetsFlow.value = rulesets.toList()
+            } else {
+                rulesets.clear()
+                rulesets.addAll(snapshot)
+            }
         }
     }
 }

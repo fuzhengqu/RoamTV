@@ -863,6 +863,32 @@ fun SettingsScreen(
                             activeField = field
                         },
                     )
+                    switchItem(
+                        key = "auto_remove_invalid_after_test",
+                        titleRes = R.string.title_pref_auto_remove_invalid_after_test,
+                        summaryRes = R.string.summary_pref_auto_remove_invalid_after_test,
+                        setting = SettingSwitch.AutoRemoveInvalidAfterTest,
+                        state = state,
+                        rowFocus = rowFocus,
+                        onFocused = { focusedKey = it },
+                        onToggle = { setting, value ->
+                            lastKey = "switch_${setting.name}"
+                            viewModel.onAction(SettingsAction.SetSwitch(setting, value))
+                        },
+                    )
+                    switchItem(
+                        key = "auto_sort_after_test",
+                        titleRes = R.string.title_pref_auto_sort_after_test,
+                        summaryRes = R.string.summary_pref_auto_sort_after_test,
+                        setting = SettingSwitch.AutoSortAfterTest,
+                        state = state,
+                        rowFocus = rowFocus,
+                        onFocused = { focusedKey = it },
+                        onToggle = { setting, value ->
+                            lastKey = "switch_${setting.name}"
+                            viewModel.onAction(SettingsAction.SetSwitch(setting, value))
+                        },
+                    )
 
                     item(key = "mode_header") { SectionHeader(R.string.title_mode_settings) }
                     dropdownItem(

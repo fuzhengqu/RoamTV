@@ -14,13 +14,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
 class LogcatViewModel(application: Application) : BaseViewModel(application) {
-    private val logsetsAll: MutableList<String> = mutableListOf()
-    private var currentFilter: String = ""
+    private var allLogs: List<String> = emptyList()
+    private val _searchQuery = MutableStateFlow("")
 
     private val _filteredLogs = MutableStateFlow<List<String>>(emptyList())
     val filteredLogs: StateFlow<List<String>> = _filteredLogs.asStateFlow()
@@ -30,26 +29,9 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun loadLogcat() {
-        launchLoading {
-            try {
-                val allText = withContext(Dispatchers.IO) {
-                    val lst = LinkedHashSet<String>()
-                    lst.add("logcat")
-                    lst.add("-d")
-                    lst.add("-v")
-                    lst.add("time")
-                    lst.add("-s")
-                    lst.add("GoLog,${AppConfig.ANG_PACKAGE},AndroidRuntime,System.err")
-                    val process = Runtime.getRuntime().exec(lst.toTypedArray())
-                    process.inputStream.bufferedReader().use { it.readLines() }.reversed()
-                }
-
-                logsetsAll.clear()
-                logsetsAll.addAll(allText)
-                applyFilter()
-            } catch (e: IOException) {
-                LogUtil.e(AppConfig.TAG, "Failed to get logcat", e)
-            }
+        runLogcat("-d", "-v", "time", "-s", "GoLog,${AppConfig.ANG_PACKAGE},AndroidRuntime,System.err") { lines ->
+            allLogs = lines.asReversed()
+            applyFilter()
         }
     }
 
@@ -60,37 +42,43 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun clearLogcat() {
-        viewModelScope.launch {
-            val cleared = withContext(Dispatchers.IO) {
-                try {
-                    val lst = LinkedHashSet<String>()
-                    lst.add("logcat")
-                    lst.add("-c")
-                    Runtime.getRuntime().exec(lst.toTypedArray()).waitFor()
-                    true
-                } catch (e: IOException) {
-                    LogUtil.e(AppConfig.TAG, "Failed to clear logcat", e)
-                    false
+        runLogcat("-c") {
+            allLogs = emptyList()
+            _filteredLogs.value = emptyList()
+        }
+    }
+
+    private fun runLogcat(vararg args: String, onSuccess: (List<String>) -> Unit) {
+        if (isLoading.value) return
+        launchLoading {
+            try {
+                val lines = withContext(Dispatchers.IO) {
+                    val process = ProcessBuilder("logcat", *args).redirectErrorStream(true).start()
+                    try {
+                        val output = process.inputStream.bufferedReader().use { it.readLines() }
+                        val status = process.waitFor()
+                        if (status != 0) throw IOException("logcat exited with status $status")
+                        output
+                    } finally {
+                        process.destroy()
+                    }
                 }
-            }
-            if (cleared) {
-                logsetsAll.clear()
-                _filteredLogs.value = emptyList()
+                onSuccess(lines)
+            } catch (e: IOException) {
+                LogUtil.e(AppConfig.TAG, "Failed to run logcat ${args.first()}", e)
+                toastError(R.string.toast_failure)
             }
         }
     }
 
     fun filter(content: String?) {
-        currentFilter = content?.trim() ?: ""
+        _searchQuery.value = content ?: ""
         applyFilter()
     }
 
     private fun applyFilter() {
-        _filteredLogs.value = if (currentFilter.isEmpty()) {
-            logsetsAll.toList()
-        } else {
-            logsetsAll.filter { it.contains(currentFilter) }
-        }
+        val query = _searchQuery.value.trim()
+        _filteredLogs.value = if (query.isEmpty()) allLogs else allLogs.filter { it.contains(query) }
     }
 }
 

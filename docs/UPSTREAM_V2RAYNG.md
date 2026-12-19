@@ -12,9 +12,9 @@ baseline, the feature-porting policy, and the recurring review procedure.
 | Stable baseline | `2.3.15` |
 | Baseline commit | `57907cf354d9769200ed4717b4430d605abe0952` |
 | Baseline date | 2026-11-01 |
-| Last reviewed | 2026-12-06 |
-| Reviewed pre-release | `2.4.5` (2026-12-05) |
-| Xray core in RoamTV | `26.11.9` (AndroidLibXrayLite `v26.12.2`) |
+| Last reviewed | 2026-12-18 |
+| Reviewed pre-release | `2.4.7` (2026-12-18); `2.4.6` (2026-12-13) |
+| Xray core in RoamTV | `26.11.9` (AndroidLibXrayLite `v26.12.11`) |
 
 RoamTV is not a general-purpose phone client. The TV screens, navigation,
 focus model and layout are the frozen v1.14 baseline. Upstream UI refactors are
@@ -49,7 +49,7 @@ known gap.
 |---|---|---|---|
 | Transport | xdrive | Ported (v1.18) | Service, remote folder, secrets, extra JSON; Mux forced; VLESS flow dropped; no xdrive share-link parameters |
 | Protocol | MASQUE (+WARP) | Ported (v1.17) | `masque://`, WARP keys, local address, remote DNS, headers, ALPN h2/h3 |
-| Protocol | Xray 26.11.9 MASQUE transport | Present | AndroidLibXrayLite `v26.12.2` |
+| Protocol | Xray 26.11.9 MASQUE transport | Present | AndroidLibXrayLite `v26.12.11` |
 | Protocol | VLESS, VMess, Shadowsocks, Trojan, WireGuard, SOCKS, HTTP | Present | Existing core and editor |
 | Protocol | Hysteria2/TUIC | Pending upstream core | Editor/share parsing only; no Hysteria2/TUIC outbound in Xray |
 | Import | Custom outbound JSON | Ported (v1.17) | `CUSTOM_OUTBOUND`, raw outbound injected by the config builder |
@@ -73,10 +73,39 @@ known gap.
 | Service | Dynamic SOCKS port persistence | Ported (v1.19) | `PREF_RUNTIME_SOCKS_PORT`; stable across service restarts, refreshed on every app-initiated start |
 | Security | Certificate probe SNI and port validation | Ported (v1.19) | Original hostname is sent as SNI and invalid ports are rejected; the handler has no TV caller yet |
 | Native | AndroidLibXrayLite `v26.12.2` security fixes | Ported (v1.19) | zstd CVE-2026-116591, GO-2026-6278, bounded certificate probes and process/asset race fixes; Xray core remains 26.11.9 |
-| Fix | Root hotspot DNS when LAN sharing is off | Pending | Needs root-mode audit |
+| Fix | Root hotspot DNS when LAN sharing is off | Ported (post-v1.19) | Marked DNS queries are DNATed and an IPv6 fallback is added; app-specific exceptions stay out of the global DNS/LAN policy |
+| Routing | App-specific exceptions in global DNS/LAN policy | Ported (post-v1.19) | All-app rulesets are kept out of per-app DNS/LAN policy; process-scoped rules are skipped when no UID can match |
+| Routing | Routing rule edit/import failures and unchanged domains | Ported (post-v1.19) | Failed list edits, imports and preset writes are reported and rolled back; unchanged domains are preserved; the Iran rules source uses the FDeghy fork |
+| Subscription | Group refresh and cached profiles | Ported (post-v1.19) | Group tabs refresh after updates; switching groups reuses cached profiles; link/QR imports keep the default group |
+| Service | Root service startup off the main thread | Ported (post-v1.19) | Foreground is entered first; core and root setup run on a service-owned IO scope |
+| Backup | WebDAV save and restore consistency | Ported (post-v1.19) | Failed saves keep the stored configuration; restore reloads WebDAV settings; archive creation runs off the main thread |
+| Diagnostics | Logcat command failure | Fixed (post-v1.19) | Displayed entries are kept when the logcat command fails; filtering uses the active query |
+| Security | Malformed download URL | Fixed (post-v1.19) | Invalid URLs are rejected before OkHttp request construction |
+| Assets | Downloaded asset preservation | Fixed (post-v1.19) | Downloaded files are kept when saving an unchanged or failed source; asset writes are checked |
+| Per-app | Routing switch applies to running service | Fixed (post-v1.19) | Saved switch changes restart or reload the running service; failed writes roll back |
+| Server | Transport change and editor restore | Fixed (post-v1.19) | Incompatible TCP/KCP headers are reset on transport change; hidden fields and numeric text survive editor restore |
+| Subscription | Auto-remove invalid and auto-sort after test | Ported (post-v1.19) | Existing test pipeline; switches exposed in Settings without changing the TV layout |
+| Native | AndroidLibXrayLite `v26.12.11` core fixes | Ported (post-v1.19) | HTTP probe timeout and active probe cancellation on core stop; Xray core remains 26.11.9 |
 | UI | Monet dynamic colour | Ported (v1.17) | Settings switch; Android 12+ system palette; default brand palette otherwise |
 | UI | Phone Compose migration, TV main/settings screens, pill tabs, snackbars | Not applicable | Frozen TV baseline |
 | Phone | Camera QR scan, widgets, phone-only navigation | Not applicable | TV has no camera and uses the phone pairing flow |
+
+## Review log
+
+- 2026-12-18: reviewed pre-releases `2.4.6` (2026-12-13) and `2.4.7`
+  (2026-12-18), covering 50 commits after `2.4.5`. Applied 21 code fixes and
+  6 build/native updates; 2 items were already present, 1 optional test-only
+  item was skipped, and 20 were not applicable. The stable baseline remains
+  `2.3.15`.
+- 2026-12-19: real-device check on Sony BRAVIA 4K VH2 (Android 12/API 31,
+  `armeabi-v7a`, 1920x1080). A release-key-signed version 1.19 build installed
+  over the existing install with all profiles preserved; About shows
+  `v1.19 (Lib v40, Xray-core v26.11.9)`. Home, group, routing, per-app, assets,
+  settings, more, backup/restore, logcat and About screens opened; the new
+  auto-remove and auto-sort switches toggled and were restored off. Non-root
+  VPN start/stop with a live profile started Xray 26.11.9 and disconnected
+  cleanly with no crash log. Root-mode lifecycle was not run because the
+  production TV has no `su`.
 
 ## Review procedure
 

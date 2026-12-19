@@ -1,7 +1,9 @@
 package tv.roam.client.feature.userasset
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import tv.roam.client.R
 
@@ -56,5 +58,18 @@ class UserAssetEditorValidationTest {
         assertNull(sanitizeAssetFileName("."))
         assertNull(sanitizeAssetFileName(".."))
         assertNull(sanitizeAssetFileName("folder/"))
+    }
+
+    @Test
+    fun `local asset file operations require a single safe leaf name`() {
+        assertTrue(isLocalAssetFileName("geoip.dat"))
+        assertFalse(isLocalAssetFileName(""))
+        assertFalse(isLocalAssetFileName("."))
+        assertFalse(isLocalAssetFileName(".."))
+        assertFalse(isLocalAssetFileName("../geoip.dat"))
+        assertFalse(isLocalAssetFileName("folder/geoip.dat"))
+        assertFalse(isLocalAssetFileName("folder\\geoip.dat"))
+        assertFalse(isLocalAssetFileName(" geoip.dat "))
+        assertFalse(isLocalAssetFileName("geoip\u0000.dat"))
     }
 }

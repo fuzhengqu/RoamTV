@@ -14,12 +14,12 @@ import tv.roam.client.util.Utils
 interface RoutingDataSource {
     fun loadRules(): List<RulesetItem>
     fun loadRule(id: String): RulesetItem?
-    fun saveRule(rule: RulesetItem)
-    fun deleteRule(id: String)
+    fun saveRule(rule: RulesetItem): Boolean
+    fun deleteRule(id: String): Boolean
     fun strategies(): List<String>
     fun domainStrategy(): String
     fun setDomainStrategy(value: String)
-    fun importPreset(type: RoutingType)
+    fun importPreset(type: RoutingType): Boolean
     fun importFromClipboard(): Boolean
     fun exportToClipboard(): Boolean
     fun outboundSuggestions(): List<String>
@@ -38,18 +38,16 @@ class RoutingRepository(private val app: Application) : RoutingDataSource {
     override fun loadRule(id: String): RulesetItem? =
         if (id.isBlank()) null else loadRules().firstOrNull { it.id == id }
 
-    override fun saveRule(rule: RulesetItem) {
+    override fun saveRule(rule: RulesetItem): Boolean {
         val rules = loadRules().toMutableList()
         val index = rules.indexOfFirst { it.id == rule.id }
-        SettingsManager.saveRoutingRuleset(index, rule)
+        return SettingsManager.saveRoutingRuleset(index, rule)
     }
 
-    override fun deleteRule(id: String) {
+    override fun deleteRule(id: String): Boolean {
         val rules = loadRules()
         val index = rules.indexOfFirst { it.id == id }
-        if (index >= 0) {
-            SettingsManager.removeRoutingRuleset(index)
-        }
+        return index >= 0 && SettingsManager.removeRoutingRuleset(index)
     }
 
     override fun strategies(): List<String> =
@@ -63,9 +61,8 @@ class RoutingRepository(private val app: Application) : RoutingDataSource {
         MmkvManager.encodeSettings(AppConfig.PREF_ROUTING_DOMAIN_STRATEGY, value)
     }
 
-    override fun importPreset(type: RoutingType) {
-        SettingsManager.resetRoutingRulesetsFromPresets(app, type)
-    }
+    override fun importPreset(type: RoutingType): Boolean =
+        SettingsManager.resetRoutingRulesetsFromPresets(app, type) != null
 
     override fun importFromClipboard(): Boolean {
         val content = Utils.getClipboard(app).trim()
@@ -77,7 +74,7 @@ class RoutingRepository(private val app: Application) : RoutingDataSource {
         } else {
             content
         }
-        return SettingsManager.resetRoutingRulesets(payload)
+        return SettingsManager.resetRoutingRulesets(payload) != null
     }
 
     override fun exportToClipboard(): Boolean {

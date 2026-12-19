@@ -44,6 +44,8 @@ internal enum class SettingSwitch(val key: String, val default: Boolean) {
     RootMode(AppConfig.PREF_ROOT_MODE_ENABLE, false),
     RootLanSharing(AppConfig.PREF_ROOT_LAN_SHARING, false),
     DynamicColor(AppConfig.PREF_DYNAMIC_COLOR, false),
+    AutoRemoveInvalidAfterTest(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false),
+    AutoSortAfterTest(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false),
 }
 
 internal enum class SettingField(

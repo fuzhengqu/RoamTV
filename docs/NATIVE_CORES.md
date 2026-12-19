@@ -6,12 +6,16 @@ include the matching submodule revisions.
 
 | Component | Version | Revision | Build source |
 |---|---|---|---|
-| Xray-core (AndroidLibXrayLite) | 26.11.9 | `00cddceb` (`v26.12.2`) | `AndroidLibXrayLite` submodule; CI downloads `libv2ray.aar` from the matching release tag |
-| hev-socks5-tunnel | 2.19.3 | `c5584fe` | `hev-socks5-tunnel` submodule, built by `compile-hevtun.sh` for all four ABIs |
+| Xray-core (AndroidLibXrayLite) | 26.11.9 | `2588aa7d` (`v26.12.11`) | `AndroidLibXrayLite` submodule; CI downloads `libv2ray.aar` from the matching release tag |
+| hev-socks5-tunnel | 2.21.0 | `74a76b9e` | `hev-socks5-tunnel` submodule, built by `compile-hevtun.sh` for all four ABIs |
 
-AndroidLibXrayLite `v26.12.2` keeps Xray-core 26.11.9 and adds the zstd
-CVE-2026-116591 and GO-2026-6278 dependency fixes, bounded TLS/QUIC certificate
-probes and fixes for races in the Android process and asset callbacks.
+AndroidLibXrayLite `v26.12.11` keeps Xray-core 26.11.9 and fixes the HTTP
+probe timeout and cancellation of active probes when the core stops.
+
+hev-socks5-tunnel 2.21.0 updates the bundled core and task system, releases
+idle session stacks, adds a two-stage UDP session timeout, drops non-zero FRAG
+datagrams and datagrams from other source IPs, and fixes delayed-ACK stalls,
+tunnel stop hangs and the maximum-session off-by-one check.
 
 sing-box is not embedded. Adding it would be a second core integration, not a
 version bump.
@@ -20,7 +24,8 @@ version bump.
 
 1. Pick a **stable** upstream tag; do not update to preview/alpha builds.
 2. Fetch the tag in the submodule and check it out; confirm
-   `git describe --tags --abbrev=0` reports the tag.
+   `git describe --tags --exact-match` reports the tag. CI refuses to build if
+   the submodule is not exactly on a tagged release.
 3. For Xray, download `libv2ray.aar` from the same AndroidLibXrayLite release
    into `android/app/libs/libv2ray.aar` (the file is gitignored; CI downloads it
    from the submodule tag automatically).
