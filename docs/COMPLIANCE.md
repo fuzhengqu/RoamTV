@@ -8,12 +8,13 @@ version 3, section 6.
 
 RoamTV is derived from v2rayNG 2.3.15 (upstream `2dust/v2rayNG`, commit
 `57907cf354d9769200ed4717b4430d605abe0952`), licensed GPL-3.0. Selected
-protocol, import, theme, routing/DNS, service and security changes were adapted
-from the 2.4.1-2.4.5 pre-releases reviewed on 2026-11-27 and 2026-12-06,
-including xdrive transport, proxy-chain list storage, routing-ID repair, DNS
-list trimming, dynamic SOCKS port persistence, certificate-probe SNI validation
-and native-core security fixes; the upstream phone/TV UI refactor was not
-adopted. See `docs/UPSTREAM_V2RAYNG.md`. The full text
+protocol, import, theme, routing/DNS, backup, asset, per-app, service and
+security changes were adapted from the 2.4.1-2.4.7 pre-releases reviewed on
+2026-11-27, 2026-12-06 and 2026-12-18, including xdrive transport, proxy-chain
+list storage, routing-ID repair, DNS list trimming, dynamic SOCKS port
+persistence, certificate-probe SNI validation, root-mode startup and DNS
+handling, routing/service/backup/asset stability fixes and native-core
+updates; the upstream phone/TV UI refactor was not adopted. See `docs/UPSTREAM_V2RAYNG.md`. The full text
 is in `LICENSE` at the repository root and must remain verbatim. The
 modification declaration and date are in `NOTICE`. Third-party copyright and
 license texts are in `android/app/src/main/assets/open_source_licenses.html`,
@@ -27,8 +28,8 @@ source distribution.
 | Component | Version | Location |
 |---|---|---|
 | JDK | 17 (Temurin 17.0.21+9) | `.tooling/jdk17/` |
-| Gradle | 9.8.2 (wrapper) | `.tooling/gradle/`, `android/gradle/wrapper/` |
-| Android Gradle Plugin | 9.5.1 | `android/gradle/libs.versions.toml` |
+| Gradle | 9.9.4 (wrapper) | `.tooling/gradle/`, `android/gradle/wrapper/` |
+| Android Gradle Plugin | 9.5.3 | `android/gradle/libs.versions.toml` |
 | Kotlin | 2.4.21 | `android/gradle/libs.versions.toml` |
 | Android SDK Platform | 37.2 (API 37, extension 24) | `.tooling/android-sdk/platforms/android-37.2/` |
 | Android Build Tools | 37.0.0 | `.tooling/android-sdk/build-tools/37.0.0/` |
