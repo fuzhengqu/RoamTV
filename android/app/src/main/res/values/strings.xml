@@ -445,6 +445,9 @@
     <string name="update_already_latest_version">Already on the latest version</string>
     <string name="update_new_version_found">New version found: %s</string>
     <string name="update_now">Update now</string>
+    <string name="update_release_notes">Release notes</string>
+    <string name="update_expand">Expand</string>
+    <string name="update_collapse">Collapse</string>
     <string name="update_check_pre_release">Check pre-release versions</string>
     <string name="update_check_pre_release_summary">Off: check stable releases only. On: include pre-releases and pick the highest version.</string>
     <string name="update_prerelease_badge">Pre-release</string>

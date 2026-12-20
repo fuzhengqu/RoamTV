@@ -443,6 +443,9 @@
     <string name="update_already_latest_version">سکو نوسخه دیندایی پۊرنیڌه هڌ</string>
     <string name="update_new_version_found">نوسخه نۊ ن جوست: %s</string>
     <string name="update_now">سکو ورۊ رسۊوی کۊنین</string>
+    <string name="update_release_notes">تغییرات نسخه</string>
+    <string name="update_expand">باز کردن</string>
+    <string name="update_collapse">جمع کردن</string>
     <string name="update_check_pre_release">واجۊری نوسخه یل پؽش ز تیجنیڌن</string>
     <string name="update_check_pre_release_summary">خاموش: فقط نسخه‌های رسمی. روشن: نسخه‌های پیش‌انتشار هم بررسی و بالاترین نسخه انتخاب می‌شود.</string>
     <string name="update_prerelease_badge">نسخه پیش‌انتشار</string>

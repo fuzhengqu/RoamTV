@@ -443,6 +443,9 @@
     <string name="update_already_latest_version">در حال حاضر آخرین نسخه نصب شده است</string>
     <string name="update_new_version_found">نسخه جدید پیدا شد: %s</string>
     <string name="update_now">اکنون به روز رسانی کنید</string>
+    <string name="update_release_notes">تغییرات نسخه</string>
+    <string name="update_expand">باز کردن</string>
+    <string name="update_collapse">جمع کردن</string>
     <string name="update_check_pre_release">بررسی نسخه پیش از انتشار</string>
     <string name="update_check_pre_release_summary">خاموش: فقط نسخه‌های رسمی. روشن: نسخه‌های پیش‌انتشار هم بررسی و بالاترین نسخه انتخاب می‌شود.</string>
     <string name="update_prerelease_badge">نسخه پیش‌انتشار</string>

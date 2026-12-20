@@ -447,6 +447,9 @@
     <string name="update_already_latest_version">Установлена последняя версия</string>
     <string name="update_new_version_found">Найдена новая версия: %s</string>
     <string name="update_now">Обновить</string>
+    <string name="update_release_notes">Что нового</string>
+    <string name="update_expand">Развернуть</string>
+    <string name="update_collapse">Свернуть</string>
     <string name="update_check_pre_release">Проверять предварительные версии</string>
     <string name="update_check_pre_release_summary">Выкл.: только стабильные версии. Вкл.: включая предварительные, выбирается старшая версия.</string>
     <string name="update_prerelease_badge">Предварительная версия</string>

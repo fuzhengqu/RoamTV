@@ -12,14 +12,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
@@ -29,6 +33,8 @@ import tv.roam.client.R
 import tv.roam.client.extension.toast
 import tv.roam.client.feature.checkupdate.CheckUpdateViewModel
 import tv.roam.client.feature.checkupdate.UpdateAction
+import tv.roam.client.feature.checkupdate.localizedReleaseNotes
+import tv.roam.client.feature.checkupdate.releaseNotesPreview
 import tv.roam.client.ui.components.TvDialog
 import tv.roam.client.ui.components.TvKeyHintBar
 import tv.roam.client.ui.components.TvPrimaryButton
@@ -129,6 +135,17 @@ fun UpdateScreen(
     if (result != null) {
         val primaryFocus = remember(result) { FocusRequester() }
         val secondaryFocus = remember(result) { FocusRequester() }
+        val notSet = stringResource(R.string.tv_editor_not_set)
+        val locale = LocalConfiguration.current.locales[0]
+        val noteLines = remember(result.releaseNotes, locale) {
+            localizedReleaseNotes(result.releaseNotes.orEmpty(), locale.toLanguageTag())
+        }
+        val hasNotes = noteLines.isNotEmpty()
+        val releaseNotes = if (hasNotes) noteLines else listOf(notSet)
+        val preview = releaseNotesPreview(releaseNotes)
+        var notesExpanded by rememberSaveable(result.latestVersion) {
+            mutableStateOf(false)
+        }
         LaunchedEffect(result) {
             if (result.downloadUrl != null) {
                 primaryFocus.requestFocus()
@@ -160,16 +177,10 @@ fun UpdateScreen(
                 if (result.downloadUrl == null) {
                     Text(
                         text = stringResource(R.string.update_no_compatible_apk),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = TvColors.Error,
                     )
                 }
-                TvScrollableText(
-                    lines = result.releaseNotes.orEmpty().lines()
-                        .filter { it.isNotBlank() }
-                        .ifEmpty { listOf(stringResource(R.string.tv_editor_not_set)) },
-                    autoFocus = false,
-                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
@@ -189,6 +200,54 @@ fun UpdateScreen(
                         },
                         enabled = result.downloadUrl != null,
                         modifier = Modifier.focusRequester(primaryFocus),
+                    )
+                }
+                if (hasNotes) {
+                    TvSettingsRow(
+                        label = stringResource(R.string.update_release_notes),
+                        value = stringResource(
+                            if (notesExpanded) {
+                                R.string.update_collapse
+                            } else {
+                                R.string.update_expand
+                            }
+                        ),
+                        iconRes = if (notesExpanded) {
+                            R.drawable.ic_expand_less_24dp
+                        } else {
+                            R.drawable.ic_expand_more_24dp
+                        },
+                        onClick = { notesExpanded = !notesExpanded },
+                    )
+                    if (notesExpanded) {
+                        TvScrollableText(
+                            lines = releaseNotes,
+                            style = MaterialTheme.typography.bodyMedium,
+                            autoFocus = false,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .padding(horizontal = 16.dp),
+                        )
+                    } else {
+                        Text(
+                            text = preview,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TvColors.TextMuted,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                        )
+                    }
+                } else {
+                    Text(
+                        text = notSet,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TvColors.TextMuted,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
                     )
                 }
             }

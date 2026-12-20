@@ -441,6 +441,9 @@
     <string name="update_already_latest_version">Đã dùng phiên bản mới nhất</string>
     <string name="update_new_version_found">Đã tìm thấy phiên bản mới: %s</string>
     <string name="update_now">Cập nhật ngay</string>
+    <string name="update_release_notes">Nội dung cập nhật</string>
+    <string name="update_expand">Mở rộng</string>
+    <string name="update_collapse">Thu gọn</string>
     <string name="update_check_pre_release">Kiểm tra bản phát hành thử</string>
     <string name="update_check_pre_release_summary">Tắt: chỉ bản chính thức. Bật: gồm bản phát hành trước và chọn phiên bản cao nhất.</string>
     <string name="update_prerelease_badge">Bản phát hành trước</string>

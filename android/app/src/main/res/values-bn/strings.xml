@@ -443,6 +443,9 @@
     <string name="update_already_latest_version">ইতিমধ্যে সর্বশেষ সংস্করণ ব্যবহার করছেন</string>
     <string name="update_new_version_found">নতুন সংস্করণ পাওয়া গেছে: %s</string>
     <string name="update_now">এখনই আপডেট করুন</string>
+    <string name="update_release_notes">রিলিজ নোট</string>
+    <string name="update_expand">প্রসারিত করুন</string>
+    <string name="update_collapse">সংকুচিত করুন</string>
     <string name="update_check_pre_release">প্রাক্‌-রিলিজ পরীক্ষা করুন</string>
     <string name="update_check_pre_release_summary">বন্ধ: শুধু স্থিতিশীল সংস্করণ। চালু: প্রি-রিলিজসহ সর্বোচ্চ সংস্করণ বেছে নেওয়া হবে।</string>
     <string name="update_prerelease_badge">প্রি-রিলিজ</string>

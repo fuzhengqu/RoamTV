@@ -451,6 +451,9 @@
     <string name="update_already_latest_version">أنت تستخدم أحدث إصدار بالفعل</string>
     <string name="update_new_version_found">عُثر على إصدار جديد: %s</string>
     <string name="update_now">التحديث الآن</string>
+    <string name="update_release_notes">ملاحظات الإصدار</string>
+    <string name="update_expand">توسيع</string>
+    <string name="update_collapse">طي</string>
     <string name="update_check_pre_release">التحقق من الإصدارات التجريبية</string>
     <string name="update_check_pre_release_summary">إيقاف: الإصدارات الرسمية فقط. تشغيل: تتضمن الإصدارات التجريبية ويُختار الأعلى إصدارًا.</string>
     <string name="update_prerelease_badge">إصدار تجريبي</string>
