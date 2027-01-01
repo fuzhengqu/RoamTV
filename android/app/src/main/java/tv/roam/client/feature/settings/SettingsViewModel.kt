@@ -76,6 +76,7 @@ internal enum class SettingField(
     ObsLoadTimeout(AppConfig.PREF_OBSERVATORY_LEAST_LOAD_TIMEOUT, AppConfig.OBSERVATORY_LEAST_LOAD_TIMEOUT, duration = true),
     DelayTestUrl(AppConfig.PREF_DELAY_TEST_URL, AppConfig.DELAY_TEST_URL, fromPhone = true),
     RealPingConcurrency(AppConfig.PREF_REAL_PING_CONCURRENCY, "16", numberOnly = true),
+    RealPingTimeout(AppConfig.PREF_REAL_PING_TIMEOUT, "0", numberOnly = true),
     IpApiUrl(AppConfig.PREF_IP_API_URL, AppConfig.IP_API_URL, fromPhone = true),
 }
 

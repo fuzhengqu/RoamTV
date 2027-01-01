@@ -44,6 +44,15 @@ class SettingsStateTest {
     }
 
     @Test
+    fun `real ping timeout defaults to the core timeout`() {
+        val state = SettingsUiState()
+
+        assertEquals(AppConfig.PREF_REAL_PING_TIMEOUT, SettingField.RealPingTimeout.key)
+        assertEquals("0", state.fieldValue(SettingField.RealPingTimeout))
+        assertTrue(SettingField.RealPingTimeout.numberOnly)
+    }
+
+    @Test
     fun `stored values override defaults`() {
         val state = SettingsUiState(
             switches = mapOf(SettingSwitch.Sniffing to false),

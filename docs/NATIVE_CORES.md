@@ -6,14 +6,17 @@ include the matching submodule revisions.
 
 | Component | Version | Revision | Build source |
 |---|---|---|---|
-| Xray-core (AndroidLibXrayLite) | 26.12.22 | `00e805b7` (`v26.12.22`) | `AndroidLibXrayLite` submodule; CI downloads `libv2ray.aar` from the matching release tag |
+| Xray-core (AndroidLibXrayLite) | 26.12.31 | `3cb2f5d2` (`v26.12.31`) | `AndroidLibXrayLite` submodule; CI downloads `libv2ray.aar` from the matching release tag |
 | hev-socks5-tunnel | 2.21.0 | `74a76b9e` | `hev-socks5-tunnel` submodule, built by `compile-hevtun.sh` for all four ABIs |
 
-AndroidLibXrayLite `v26.12.22` updates Xray-core to 26.12.22, upgrades
-quic-go and related Go dependencies, adapts stats access to Xray's app/stats
-instance and registers the console log handler during initialization. It
-carries the previous `v26.12.11` HTTP probe timeout and active-probe
-cancellation fixes.
+AndroidLibXrayLite `v26.12.31` updates Xray-core to 26.12.31, bumps the
+library version to 41, updates the xray-core, x/mobile and Go dependency
+versions, and adds a per-call timeout to the delay probes (0 uses the 12-second
+default, values above 60 seconds are capped at 60). Delay probes now stop
+retrying immediately after an HTTP error instead of repeating until the
+timeout. It carries the `v26.12.22` Xray-core / quic-go updates, stats access
+adaptation, console log handler initialization, and the previous `v26.12.11`
+HTTP probe timeout and active-probe cancellation fixes.
 
 hev-socks5-tunnel 2.21.0 updates the bundled core and task system, releases
 idle session stacks, adds a two-stage UDP session timeout, drops non-zero FRAG

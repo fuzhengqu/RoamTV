@@ -796,6 +796,18 @@ fun SettingsScreen(
                         },
                     )
                     fieldItem(
+                        key = "field_real_ping_timeout",
+                        setting = SettingField.RealPingTimeout,
+                        state = state,
+                        rowFocus = rowFocus,
+                        onFocused = { focusedKey = it },
+                        onEdit = { field, seed ->
+                            lastKey = "field_${field.name}"
+                            editSeed = seed
+                            activeField = field
+                        },
+                    )
+                    fieldItem(
                         key = "field_ip_api_url",
                         setting = SettingField.IpApiUrl,
                         state = state,
@@ -1141,6 +1153,7 @@ private fun fieldTitle(field: SettingField): Int = when (field) {
     SettingField.ObsLoadTimeout -> R.string.title_pref_observatory_least_load_timeout
     SettingField.DelayTestUrl -> R.string.title_pref_delay_test_url
     SettingField.RealPingConcurrency -> R.string.title_pref_real_ping_concurrency
+    SettingField.RealPingTimeout -> R.string.title_pref_real_ping_timeout
     SettingField.IpApiUrl -> R.string.title_pref_ip_api_url
 }
 
