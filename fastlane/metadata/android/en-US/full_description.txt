@@ -7,7 +7,7 @@ with a TV remote.</p>
 <h3>Television-first interface</h3>
 
 <ul>
-<li>D-pad navigation with visible focus states and a 5% overscan-safe layout.</li>
+<li>D-pad navigation with visible focus states and a full-screen layout that stays close to the TV edges.</li>
 <li>OK selects, Back returns one level, Menu opens the actions for the focused
 item.</li>
 <li>Home keeps Connect, Test, Edit, QR, subscription update, and Delete together

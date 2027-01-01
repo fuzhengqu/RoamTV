@@ -8,11 +8,17 @@ own task requirement and before/after real-TV screenshots.
 Version 1.15 changes branding only (launcher icon, TV banner, sidebar mark,
 documentation). It does not change this layout.
 
+A post-v1.23 TV layout fix requirement replaces the 5% overscan inset
+(`TvOverscan`) with the fixed 16dp `TvSafeFrame` inset so the interface stays
+close to the screen edges on modern panels. All other values in this document
+remain the frozen baseline. Before/after real-TV screenshots are in
+[Verification](#verification).
+
 ## Frame
 
 | Item | Value |
 |---|---|
-| Overscan | 5% of the current width and height on every edge (`TvOverscan`) |
+| Frame inset | Fixed 16dp on every edge (`TvSafeFrame`); background stays edge-to-edge |
 | Background | dark vertical gradient; optional Monet palette on Android 12+; no light theme |
 | Left rail | 200dp wide, full height |
 | Rail header | 64dp high, 12dp horizontal padding, 32dp mark, 10dp gap |
@@ -114,5 +120,23 @@ restoration, Home editor return and Per-app first focus. The v1.15 branding
 build rechecked Home and the rail at 1080p and 1280x720dp on an API 36
 emulator; 4K, RTL, 1.3x font scale and TalkBack were not re-run.
 
-Screenshots of the frozen layout live in `docs/assets/ui/`. A screenshot proves
-appearance only; focus and state restoration still need a runtime check.
+Screenshots of the frozen v1.14 layout live in `docs/assets/ui/` and remain
+the reference for the unchanged rail, panes, buttons and focus treatment. A
+screenshot proves appearance only; focus and state restoration still need a
+runtime check.
+
+The post-v1.23 frame fix was driven by an explicit TV layout requirement: keep
+the interface close to the screen border instead of reserving 5% of each edge.
+It changes only the frame inset to fixed 16dp and leaves the rest of the
+baseline unchanged. Real-TV 1920x1080 screenshots from a Sony BRAVIA (Android
+12), with private node text redacted:
+
+| Before (5% overscan) | After (fixed 16dp `TvSafeFrame`) |
+|---|---|
+| ![Before](assets/ui/frame-before-tv1080.png) | ![After](assets/ui/frame-after-tv1080.png) |
+
+On the same TV, D-pad checks covered Home, More, Settings, About and the
+Settings language dialog (focus trap, and Back restored focus to the language
+row). An API 37 x86_64 emulator was checked at 1920x1080 and 1280x720 with
+`uiautomator dump` and screenshots. 4K, RTL, 1.3x font scale and TalkBack were
+not re-run for this frame change.

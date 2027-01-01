@@ -29,7 +29,7 @@ require incompatible actions.
   an enhancement, never the only way to reach an action.
 - Give every interactive element a visible focus state that is not colour-only:
   the theme uses a bright surface and a 2dp inset focus border. Keep the focused
-  element inside the overscan safe area and bring it into view.
+  element inside the TV safe frame and bring it into view.
 - A scroll container whose first child can take focus must reserve 6dp of top
   content padding, using `TvSettingsColumn` or
   `LazyColumn(contentPadding = PaddingValues(top = 6.dp))`. A raw
@@ -50,8 +50,10 @@ require incompatible actions.
 
 ## Ten-foot layout
 
-- Use the `TvOverscan`/`TvRailLayout` components rather than raw fixed padding.
-  Keep content inside the 5% safe area at 720p, 1080p and 4K.
+- Use the `TvSafeFrame`/`TvRailLayout` components rather than raw fixed padding.
+  Keep the content inset fixed at 16dp on every edge at 720p, 1080p and 4K;
+  never use a percentage-based overscan margin, which pushes the rail far from
+  the left screen edge on modern panels.
 - Body text is at least 16sp; primary rows and buttons are at least 52dp high.
   Do not use thin font weights or low-contrast grey for essential information.
 - The base theme is dark and light mode is not supported. Monet dynamic colour
@@ -68,10 +70,12 @@ require incompatible actions.
 The layout shipped in v1.14 is frozen. `docs/UI_BASELINE.md` is the reference
 for every value below. A later feature must reuse the existing components and
 spacing; do not redesign, re-measure or "polish" this layout as part of an
-unrelated change.
+unrelated change. (The frame inset was updated from 5% overscan to fixed 16dp
+by an explicit post-v1.23 TV layout requirement; all other values are
+unchanged.)
 
-- Keep the 5% `TvOverscan` frame, the 200dp rail, the 64dp top bar, the 40dp
-  key-hint bar and the 560dp maximum Settings/More column.
+- Keep the fixed 16dp `TvSafeFrame` inset, the 200dp rail, the 64dp top bar,
+  the 40dp key-hint bar and the 560dp maximum Settings/More column.
 - Keep the Home action pane at 320dp from 700dp content width and 280dp below
   that, with a 16dp gap to the list.
 - Keep `TvPrimaryButton`/`TvSecondaryButton` at 52dp and `TvCompactButton` at

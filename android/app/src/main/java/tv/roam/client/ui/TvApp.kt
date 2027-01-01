@@ -43,8 +43,8 @@ import tv.roam.client.feature.userasset.UserAssetEditorViewModel
 import tv.roam.client.feature.userasset.UserAssetViewModel
 import tv.roam.client.handler.SettingsChangeManager
 import tv.roam.client.ui.components.TvConfirmDialog
-import tv.roam.client.ui.components.TvOverscan
 import tv.roam.client.ui.components.TvRailLayout
+import tv.roam.client.ui.components.TvSafeFrame
 import tv.roam.client.ui.navigation.TvDestination
 import tv.roam.client.ui.navigation.TvNavRail
 import tv.roam.client.ui.navigation.TvRoute
@@ -323,7 +323,7 @@ fun TvApp(
     } else {
         // Secondary flows replace the rail with a back top bar, keeping the
         // whole width for the import/editor content.
-        TvOverscan {
+        TvSafeFrame {
             screen()
         }
     }

@@ -55,9 +55,10 @@ traps. Lists and grids must use stable domain keys and restore focus by ID.
 ## Theme and layout
 
 `ui/theme/TvTheme.kt` defines the fixed Deep Field palette and 10-foot
-typography. `TvOverscan` reserves 5% of the viewport on each edge; `TvRailLayout`
-adds the navigation rail. Primary destinations keep the rail. Secondary
-screens use `TvTopBar` with a back action and no rail.
+typography. `TvSafeFrame` keeps a fixed 16dp inset on each edge and leaves the
+background edge-to-edge; `TvRailLayout` adds the navigation rail. Primary
+destinations keep the rail. Secondary screens use `TvTopBar` with a back action
+and no rail.
 
 The theme is dark-only. TV panels are often viewed in a dark room, and a fixed
 palette removes the phone-era light/dark and dynamic-colour branches.

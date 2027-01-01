@@ -18,10 +18,11 @@ your own server or subscription.
 
 ![RoamTV Home screen in English: navigation, node list, action pane, and key hints](docs/assets/ui/en/home.png)
 
-One screen per task, with a 5% overscan-safe margin; focus rings and the
-key-hint bar stay visible. The D-pad moves focus, OK selects, Back returns one
-level, and Menu (or the on-screen More button) opens the actions for the focused
-item. On the home screen, Play/Pause connects or disconnects.
+One screen per task, with a fixed edge-safe margin close to the screen border;
+focus rings and the key-hint bar stay visible. The D-pad moves focus, OK
+selects, Back returns one level, and Menu (or the on-screen More button) opens
+the actions for the focused item. On the home screen, Play/Pause connects or
+disconnects.
 
 With a node selected, the action pane keeps Connect, Test, Edit, QR,
 subscription update, and Delete in one place. Settings offers Monet dynamic

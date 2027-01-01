@@ -38,16 +38,26 @@ import tv.roam.client.R
 import tv.roam.client.ui.theme.TvColors
 
 /**
- * Applies the 5% television overscan safe area on top of a deep, vertically
- * graded background. The fraction is used instead of fixed dp so 720p, 1080p
- * and 4K panels all keep the same visual margin.
+ * Fixed edge inset for the full-screen TV frame. Modern panels show the full
+ * raster, so the frame keeps content close to the screen edges instead of
+ * reserving a percentage-based overscan margin that grows with the viewport.
+ * Keep this a fixed dp value; do not scale it with the screen size.
+ */
+object TvFrameDefaults {
+    val Inset: Dp = 16.dp
+}
+
+/**
+ * Applies the fixed TV safe frame on top of a deep, vertically graded
+ * background. The background stays edge-to-edge while content keeps
+ * [TvFrameDefaults.Inset] from every screen edge.
  */
 @Composable
-fun TvOverscan(
+fun TvSafeFrame(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    BoxWithConstraints(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(
@@ -55,16 +65,9 @@ fun TvOverscan(
                     listOf(TvColors.DeepElevated, TvColors.Deep, TvColors.Deep)
                 )
             )
-    ) {
-        val horizontal = maxWidth * 0.05f
-        val vertical = maxHeight * 0.05f
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = horizontal, vertical = vertical),
-            content = content,
-        )
-    }
+            .padding(TvFrameDefaults.Inset),
+        content = content,
+    )
 }
 
 /** Standard top bar for a secondary screen. */
@@ -178,7 +181,7 @@ fun TvRailLayout(
     rail: @Composable (Dp) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    TvOverscan {
+    TvSafeFrame {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val availableHeight = maxHeight
             Row(Modifier.fillMaxSize()) {
