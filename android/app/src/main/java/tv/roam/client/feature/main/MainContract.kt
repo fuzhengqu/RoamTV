@@ -29,7 +29,8 @@ data class MainUiState(
     val speedEnabled: Boolean = false,
     val traffic: TrafficSample? = null,
     val lastImportedGuid: String? = null,
-    val shareQRCodeBitmap: android.graphics.Bitmap? = null
+    val shareQRCodeBitmap: android.graphics.Bitmap? = null,
+    val pendingExternalImport: ExternalImportRequest? = null
 )
 
 /**
@@ -70,6 +71,9 @@ sealed interface MainAction {
     data class OpenSubscriptionLink(val url: String) : MainAction
 
     data class ImportBatchConfig(val configText: String) : MainAction
+    data class RequestExternalImport(val configText: String) : MainAction
+    data object ConfirmExternalImport : MainAction
+    data object DismissExternalImport : MainAction
 
     data object LocateHandled : MainAction
 }

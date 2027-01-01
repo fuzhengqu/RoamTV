@@ -196,12 +196,12 @@
     <string name="title_pref_auto_sort_after_test">ترتیب خوتکار بئڌ پینگ گرؽڌن</string>
     <string name="summary_pref_auto_sort_after_test">نتیجه یل پینگ گاشڌ دییق نبۊن.</string>
 
-    <string name="title_mux_settings">سامووا Mux</string>
-    <string name="title_pref_mux_enabled">ره وندن Mux</string>
-    <string name="summary_pref_mux_enabled">زل تر، ٱما گاشڌ منپیز زی قت بۊ\nدؽوۉداری TCP ،UDP وو QUIC ن ای لم سفارشی کۊنین.</string>
-    <string name="title_pref_mux_concurrency">منپیزا TCP (تلایه منجا -1 تا 1024)</string>
-    <string name="title_pref_mux_xudp_concurrency">منپیزا XUDP (تلایه منجا -1 تا 1024)</string>
-    <string name="title_pref_mux_xudp_quic">دؽوۉداری QUIC من تۊنل mux</string>
+    <string name="server_lab_mux_enabled">ره وندن Mux</string>
+    <string name="server_lab_mux_max_inner_conns">بیشترین منپیزا درونی TCP</string>
+    <string name="server_lab_mux_max_reuse_times">بیشترین وارۊن استفاده TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">بیشترین منپیزا درونی XUDP</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">بیشترین وارۊن استفاده XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">دؽوۉداری UDP/443 من تۊنل mux</string>
     <string-array name="mux_xudp_quic_entries">
         <item>رڌ کردن</item>
         <item>موجاز</item>
@@ -644,6 +644,8 @@
     <string name="tv_import_text_hint">لینک اشتراک یا متن پیکربندی را بچسبانید.</string>
     <string name="tv_import_empty">چیزی برای ورود وجود ندارد.</string>
     <string name="tv_import_read_error">فایل انتخاب‌شده خوانده نشد.</string>
+    <string name="tv_external_import_title">پیکربندی وارد شود؟</string>
+    <string name="tv_external_import_message">یک برنامه خارجی این پیکربندی را فرستاد:\n%1$s\n\nپیش از ورود، محتوا را بررسی کنید.</string>
     <string name="tv_pairing_title">جفت‌سازی با گوشی</string>
     <string name="tv_pairing_scan">با دوربین گوشی اسکن کنید و یک یا چند پیکربندی بفرستید.</string>
     <string name="tv_pairing_address">نشانی تلویزیون: %1$s</string>

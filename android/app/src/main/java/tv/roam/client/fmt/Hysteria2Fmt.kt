@@ -35,7 +35,8 @@ object Hysteria2Fmt : FmtBase() {
 
             config.security = queryParam["security"] ?: AppConfig.TLS
             config.obfsPassword = queryParam["obfs-password"]
-            config.portHopping = queryParam["mport"]
+            config.portHopping = queryParam["mport"] ?: queryParam["ports"]
+            queryParam["mportHopInt"]?.nullIfBlank()?.let { config.portHoppingInterval = it }
             config.pinnedCA256 = queryParam["pinSHA256"]
 
         }

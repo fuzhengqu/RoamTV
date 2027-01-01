@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import tv.roam.client.R
@@ -41,6 +42,7 @@ import tv.roam.client.feature.settings.SettingsViewModel
 import tv.roam.client.feature.userasset.UserAssetEditorViewModel
 import tv.roam.client.feature.userasset.UserAssetViewModel
 import tv.roam.client.handler.SettingsChangeManager
+import tv.roam.client.ui.components.TvConfirmDialog
 import tv.roam.client.ui.components.TvOverscan
 import tv.roam.client.ui.components.TvRailLayout
 import tv.roam.client.ui.navigation.TvDestination
@@ -106,6 +108,7 @@ fun TvApp(
     }
 
     val current = navigator.current
+    val mainUiState by mainViewModel.uiState.collectAsStateWithLifecycle()
 
     // Settings writes only persist values; apply pending service/group work
     // once the user leaves the Settings screen so a burst of changes causes at
@@ -323,6 +326,25 @@ fun TvApp(
         TvOverscan {
             screen()
         }
+    }
+
+    mainUiState.pendingExternalImport?.let { pending ->
+        TvConfirmDialog(
+            title = stringResource(R.string.tv_external_import_title),
+            message = stringResource(
+                R.string.tv_external_import_message,
+                pending.previewSummary,
+            ),
+            confirmText = stringResource(R.string.tv_action_import),
+            dismissText = stringResource(R.string.action_cancel),
+            onConfirm = {
+                mainViewModel.onAction(MainAction.ConfirmExternalImport)
+                if (navigator.current != TvRoute.Home) {
+                    navigator.openRoot(TvRoute.Home)
+                }
+            },
+            onDismiss = { mainViewModel.onAction(MainAction.DismissExternalImport) },
+        )
     }
 
 }

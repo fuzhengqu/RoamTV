@@ -59,7 +59,6 @@ import tv.roam.client.feature.settings.SettingsViewModel
 import tv.roam.client.feature.settings.effectiveLocalProxy
 import tv.roam.client.feature.settings.hevTunnelEnabled
 import tv.roam.client.feature.settings.isVpn
-import tv.roam.client.feature.settings.muxXudpConcurrency
 import tv.roam.client.ui.components.PairingDialog
 import tv.roam.client.ui.components.TvDialog
 import tv.roam.client.ui.components.TvKeyHintBar
@@ -604,61 +603,6 @@ fun SettingsScreen(
                         },
                     )
 
-                    item(key = "mux_header") { SectionHeader(R.string.title_mux_settings) }
-                    switchItem(
-                        key = "mux_enabled",
-                        titleRes = R.string.title_pref_mux_enabled,
-                        summaryRes = R.string.summary_pref_mux_enabled,
-                        setting = SettingSwitch.MuxEnabled,
-                        state = state,
-                        rowFocus = rowFocus,
-                        onFocused = { focusedKey = it },
-                        onToggle = { setting, value ->
-                            lastKey = "switch_${setting.name}"
-                            viewModel.onAction(SettingsAction.SetSwitch(setting, value))
-                        },
-                    )
-                    fieldItem(
-                        key = "field_mux_concurrency",
-                        setting = SettingField.MuxConcurrency,
-                        state = state,
-                        enabled = state.isOn(SettingSwitch.MuxEnabled),
-                        rowFocus = rowFocus,
-                        onFocused = { focusedKey = it },
-                        onEdit = { field, seed ->
-                            lastKey = "field_${field.name}"
-                            editSeed = seed
-                            activeField = field
-                        },
-                    )
-                    fieldItem(
-                        key = "field_mux_xudp_concurrency",
-                        setting = SettingField.MuxXudpConcurrency,
-                        state = state,
-                        enabled = state.isOn(SettingSwitch.MuxEnabled),
-                        rowFocus = rowFocus,
-                        onFocused = { focusedKey = it },
-                        onEdit = { field, seed ->
-                            lastKey = "field_${field.name}"
-                            editSeed = seed
-                            activeField = field
-                        },
-                    )
-                    dropdownItem(
-                        key = "mux_xudp_quic",
-                        setting = SettingDropdown.MuxXudpQuic,
-                        state = state,
-                        options = dropdownOptions.getValue(SettingDropdown.MuxXudpQuic),
-                        enabled = state.isOn(SettingSwitch.MuxEnabled) &&
-                            state.muxXudpConcurrency >= 0,
-                        rowFocus = rowFocus,
-                        onFocused = { focusedKey = it },
-                        onOpen = {
-                            lastKey = "dropdown_${it.name}"
-                            activeDropdown = it
-                        },
-                    )
-
                     item(key = "fragment_header") { SectionHeader(R.string.title_fragment_settings) }
                     switchItem(
                         key = "fragment_enabled",
@@ -1188,8 +1132,6 @@ private fun fieldTitle(field: SettingField): Int = when (field) {
     SettingField.RemoteDns -> R.string.title_pref_remote_dns
     SettingField.DomesticDns -> R.string.title_pref_domestic_dns
     SettingField.DnsHosts -> R.string.title_pref_dns_hosts
-    SettingField.MuxConcurrency -> R.string.title_pref_mux_concurrency
-    SettingField.MuxXudpConcurrency -> R.string.title_pref_mux_xudp_concurrency
     SettingField.FragmentLength -> R.string.title_pref_fragment_length
     SettingField.FragmentInterval -> R.string.title_pref_fragment_interval
     SettingField.FragmentMaxSplit -> R.string.title_pref_fragment_maxsplit
@@ -1209,7 +1151,6 @@ private fun dropdownTitle(dropdown: SettingDropdown): Int = when (dropdown) {
     SettingDropdown.HevLogLevel -> R.string.title_pref_hev_tunnel_loglevel
     SettingDropdown.CoreLogLevel -> R.string.title_core_loglevel
     SettingDropdown.OutboundResolveMethod -> R.string.title_outbound_domain_resolve_method
-    SettingDropdown.MuxXudpQuic -> R.string.title_pref_mux_xudp_quic
     SettingDropdown.FragmentPackets -> R.string.title_pref_fragment_packets
     SettingDropdown.ObsLoadMethod -> R.string.title_pref_observatory_least_load_method
     SettingDropdown.Mode -> R.string.title_mode

@@ -24,6 +24,7 @@ import tv.roam.client.fmt.V2rayNFmt
 import tv.roam.client.fmt.VlessFmt
 import tv.roam.client.fmt.VmessFmt
 import tv.roam.client.fmt.WireguardFmt
+import tv.roam.client.util.Base64Util
 import tv.roam.client.util.HttpUtil
 import tv.roam.client.util.JsonUtil
 import tv.roam.client.util.LogUtil
@@ -187,7 +188,7 @@ object AngConfigManager {
      */
     fun importBatchConfig(server: String?, subid: String, append: Boolean): Pair<Int, Int> {
         return try {
-            var count = parseBatchConfig(Utils.decode(server), subid, append)
+            var count = parseBatchConfig(Base64Util.decode(server), subid, append)
             if (count <= 0) {
                 count = parseBatchConfig(server, subid, append)
             }
@@ -197,7 +198,7 @@ object AngConfigManager {
 
             var countSub = parseBatchSubscription(server)
             if (countSub <= 0) {
-                countSub = parseBatchSubscription(Utils.decode(server))
+                countSub = parseBatchSubscription(Base64Util.decode(server))
             }
             if (countSub > 0) {
                 updateConfigViaSubAll()
@@ -513,7 +514,7 @@ object AngConfigManager {
                     return SubscriptionUpdateResult(failureCount = 1)
                 }
             }
-            LogUtil.i(AppConfig.TAG, url)
+            LogUtil.i(AppConfig.TAG, "Updating subscription: ${LogUtil.redactUrl(url)}")
             val userAgent = it.subscription.userAgent
             val requestHeaders = it.subscription.requestHeaders
             val proxyUsername = SettingsManager.getSocksUsername()
@@ -632,7 +633,7 @@ object AngConfigManager {
      * @return The number of configurations parsed.
      */
     private fun parseConfigViaSub(server: String?, subid: String, append: Boolean): Int {
-        var count = parseBatchConfig(Utils.decode(server), subid, append)
+        var count = parseBatchConfig(Base64Util.decode(server), subid, append)
         if (count <= 0) {
             count = parseBatchConfig(server, subid, append)
         }

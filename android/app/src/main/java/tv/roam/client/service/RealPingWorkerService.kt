@@ -54,11 +54,11 @@ class RealPingWorkerService(
     private val scope = CoroutineScope(job + dispatcher + CoroutineName("RealPingBatchWorker"))
 
     private val runningCount = AtomicInteger(0)
-    private val totalCount = AtomicInteger(0)
+    private val completedCount = AtomicInteger(0)
 
     fun start() {
+        val total = guids.size
         val jobs = guids.map { guid ->
-            totalCount.incrementAndGet()
             scope.launch {
                 runningCount.incrementAndGet()
                 try {
@@ -69,10 +69,10 @@ class RealPingWorkerService(
                 } catch (_: Throwable) {
                     // ignore
                 } finally {
-                    val count = totalCount.decrementAndGet()
-                    val left = runningCount.decrementAndGet()
+                    val remaining = (total - completedCount.incrementAndGet()).coerceAtLeast(0)
+                    val active = runningCount.decrementAndGet().coerceAtLeast(0)
                     if (scope.isActive) {
-                        onEvent(RealPingEvent.Progress("$left / $count"))
+                        onEvent(RealPingEvent.Progress("$active / $remaining"))
                     }
                 }
             }

@@ -2,20 +2,22 @@ package tv.roam.client.handler
 
 import tv.roam.client.AppConfig
 import tv.roam.client.dto.entities.WebDavConfig
+import tv.roam.client.util.HttpUtil
 import tv.roam.client.util.LogUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
-import java.io.FileOutputStream
-import java.net.URL
 import java.util.concurrent.TimeUnit
 
 object WebDavManager {
+    private const val MAX_BACKUP_DOWNLOAD_BYTES = 256L * 1024 * 1024
+
     private var cfg: WebDavConfig? = null
     private var client: OkHttpClient? = null
 
@@ -26,11 +28,13 @@ object WebDavManager {
      */
     fun init(config: WebDavConfig) {
         cfg = config
-        client = OkHttpClient.Builder()
+        client = HttpUtil.baseOkHttpClient().newBuilder()
             .connectTimeout(config.timeoutSeconds, TimeUnit.SECONDS)
             .readTimeout(config.timeoutSeconds, TimeUnit.SECONDS)
             .writeTimeout(config.timeoutSeconds, TimeUnit.SECONDS)
             .callTimeout(config.timeoutSeconds, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
 
@@ -45,14 +49,16 @@ object WebDavManager {
      */
     suspend fun uploadFile(localFile: File, remoteFileName: String): Boolean = withContext(Dispatchers.IO) {
         val remote = buildRemoteUrl(remoteFileName)
+        val safeRemote = LogUtil.redactUrl(remote)
         try {
             val cl = client ?: return@withContext false
-
-            // Ensure parent directories exist
-            val dirPath = remote.substringBeforeLast('/')
-            if (dirPath != remote) {
-                ensureRemoteDirs(dirPath)
+            if (remote.toHttpUrlOrNull() == null) {
+                LogUtil.e(AppConfig.TAG, "WebDAV upload rejected invalid URL: $safeRemote")
+                return@withContext false
             }
+
+            // Ensure only relative remoteBasePath subdirectories under baseUrl exist
+            ensureRemoteDirs()
 
             // Determine content type based on file extension
             val mediaType = when (localFile.extension.lowercase()) {
@@ -67,14 +73,14 @@ object WebDavManager {
             cl.newCall(req).execute().use { resp ->
                 val success = resp.isSuccessful
                 if (success) {
-                    LogUtil.i(AppConfig.TAG, "WebDAV upload success: $remote")
+                    LogUtil.i(AppConfig.TAG, "WebDAV upload success: $safeRemote")
                 } else {
-                    LogUtil.e(AppConfig.TAG, "WebDAV upload failed: $remote (HTTP ${resp.code})")
+                    LogUtil.e(AppConfig.TAG, "WebDAV upload failed: $safeRemote (HTTP ${resp.code})")
                 }
                 return@withContext success
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "WebDAV upload exception: $remote", e)
+            LogUtil.e(AppConfig.TAG, "WebDAV upload exception: $safeRemote", e)
             return@withContext false
         }
     }
@@ -88,27 +94,29 @@ object WebDavManager {
      */
     suspend fun downloadFile(remoteFileName: String, destFile: File): Boolean = withContext(Dispatchers.IO) {
         val remote = buildRemoteUrl(remoteFileName)
+        val safeRemote = LogUtil.redactUrl(remote)
         try {
             val cl = client ?: return@withContext false
+            if (remote.toHttpUrlOrNull() == null) {
+                LogUtil.e(AppConfig.TAG, "WebDAV download rejected invalid URL: $safeRemote")
+                return@withContext false
+            }
             val req = applyAuth(Request.Builder().url(remote).get()).build()
             cl.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    LogUtil.e(AppConfig.TAG, "WebDAV download failed: $remote (HTTP ${resp.code})")
+                    LogUtil.e(AppConfig.TAG, "WebDAV download failed: $safeRemote (HTTP ${resp.code})")
                     return@withContext false
                 }
 
                 resp.body.byteStream().use { input ->
-                    destFile.parentFile?.mkdirs()
-                    FileOutputStream(destFile).use { fos ->
-                        input.copyTo(fos)
-                    }
+                    HttpUtil.copyBoundedToFile(input, destFile, MAX_BACKUP_DOWNLOAD_BYTES)
                 }
 
-                LogUtil.i(AppConfig.TAG, "WebDAV download success: $remote")
+                LogUtil.i(AppConfig.TAG, "WebDAV download success: $safeRemote")
                 return@withContext true
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "WebDAV download exception: $remote", e)
+            LogUtil.e(AppConfig.TAG, "WebDAV download exception: $safeRemote", e)
             return@withContext false
         }
     }
@@ -133,6 +141,27 @@ object WebDavManager {
     }
 
     /**
+     * Computes incremental MKCOL URLs only for relative segments under [baseUrl],
+     * never sending MKCOL against root server paths such as `/dav` or `/remote.php`.
+     */
+    internal fun buildRelativeDirUrls(baseUrl: String, remoteBasePath: String?): List<String> {
+        val normalizedBase = baseUrl.trim().trimEnd('/')
+        val baseHttpUrl = normalizedBase.toHttpUrlOrNull() ?: return emptyList()
+        val effectiveBasePath = remoteBasePath?.trim('/')?.takeIf { it.isNotEmpty() }
+            ?: AppConfig.WEBDAV_BACKUP_DIR
+        val segments = effectiveBasePath.split('/').filter { it.isNotBlank() && it != "." && it != ".." }
+        if (segments.isEmpty()) return emptyList()
+
+        val result = ArrayList<String>(segments.size)
+        val builder = baseHttpUrl.newBuilder()
+        for (segment in segments) {
+            builder.addPathSegment(segment)
+            result.add(builder.build().toString())
+        }
+        return result
+    }
+
+    /**
      * Apply HTTP Basic authentication headers to the given request builder when
      * username is configured in `cfg`.
      *
@@ -149,27 +178,22 @@ object WebDavManager {
     }
 
     /**
-     * Ensure that each directory segment in the given directory URL exists on the
-     * WebDAV server. This issues MKCOL requests for each segment in a best-effort
-     * manner and ignores errors for segments that already exist.
-     *
-     * @param dirUrl Absolute URL to the directory that should exist (e.g. https://.../backups)
+     * Ensure that each relative directory segment under baseUrl exists on the
+     * WebDAV server. This issues MKCOL requests in a best-effort manner and
+     * ignores errors for segments that already exist.
      */
-    private fun ensureRemoteDirs(dirUrl: String) {
+    private fun ensureRemoteDirs() {
         try {
             val cl = client ?: return
-            val url = URL(dirUrl)
-            val segments = url.path.split("/").filter { it.isNotEmpty() }
-            var accum = ""
-            for (seg in segments) {
-                accum += "/$seg"
-                val mkUrl = URL(url.protocol, url.host, if (url.port == -1) -1 else url.port, accum).toString()
+            val config = cfg ?: return
+            val dirUrls = buildRelativeDirUrls(config.baseUrl, config.remoteBasePath)
+            for (mkUrl in dirUrls) {
                 try {
                     val req = applyAuth(Request.Builder().url(mkUrl).method("MKCOL", null)).build()
                     cl.newCall(req).execute().use { resp ->
                         // 201 Created or 405 Method Not Allowed (already exists) are acceptable
                         if (resp.code != 201 && resp.code != 405 && resp.code != 409) {
-                            LogUtil.w(AppConfig.TAG, "WebDAV MKCOL $mkUrl returned ${resp.code}")
+                            LogUtil.w(AppConfig.TAG, "WebDAV MKCOL ${LogUtil.redactUrl(mkUrl)} returned ${resp.code}")
                         }
                     }
                 } catch (_: Exception) {

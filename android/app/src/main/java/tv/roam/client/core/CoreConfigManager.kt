@@ -98,21 +98,24 @@ object CoreConfigManager {
             )
         val result = ConfigResult(true, configContext.guid, raw)
 
-        val json = JsonUtil.parseString(raw)?.takeIf { it.isJsonObject }?.asJsonObject ?: return result
+        val json = JsonUtil.parseString(raw)?.takeIf { it.isJsonObject }?.asJsonObject
+            ?: return ConfigResult(
+                status = false,
+                guid = configContext.guid,
+                errorMessage = "Custom configuration is not a valid JSON object"
+            )
 
         // Inject or remove traffic statistics configuration based on user preference
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == true) {
             if (!json.has("stats")) {
                 json.add("stats", JsonObject())
             }
-            if (!json.has("policy")) {
-                val policyObj = JsonObject()
-                val systemObj = JsonObject()
-                systemObj.addProperty("statsOutboundUplink", true)
-                systemObj.addProperty("statsOutboundDownlink", true)
-                policyObj.add("system", systemObj)
-                json.add("policy", policyObj)
-            }
+            val policyObj = json.get("policy")?.takeIf { it.isJsonObject }?.asJsonObject
+                ?: JsonObject().also { json.add("policy", it) }
+            val systemObj = policyObj.get("system")?.takeIf { it.isJsonObject }?.asJsonObject
+                ?: JsonObject().also { policyObj.add("system", it) }
+            systemObj.addProperty("statsOutboundUplink", true)
+            systemObj.addProperty("statsOutboundDownlink", true)
         } else {
             json.remove("stats")
             // Keep user-defined policy levels, only strip the stats-related system block
@@ -463,10 +466,10 @@ object CoreConfigManager {
         v2rayConfig.fakedns = null
         v2rayConfig.stats = null
         v2rayConfig.policy = null
-        // xdrive must keep mux; Xray refuses to load it without Mux.Cool.
+        // xdrive outbounds keep their mux: Xray-core refuses to load them without Mux.
         v2rayConfig.outbounds
             .filter { it.streamSettings?.network != NetworkType.XDRIVE.type }
-            .forEach { key -> key.mux = null }
+            .forEach { key -> key.settings?.multiplex = null }
     }
 
     /**
@@ -689,8 +692,7 @@ object CoreConfigManager {
                     protocol = "dns",
                     tag = "dns-out",
                     settings = null,
-                    streamSettings = null,
-                    mux = null
+                    streamSettings = null
                 )
             )
         }
@@ -727,8 +729,7 @@ object CoreConfigManager {
                     protocol = "dns",
                     tag = "dns-out",
                     settings = null,
-                    streamSettings = null,
-                    mux = null
+                    streamSettings = null
                 )
             )
         }

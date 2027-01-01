@@ -45,19 +45,19 @@ data class TvPalette(
 )
 
 val DefaultTvPalette = TvPalette(
-    deep = Color(0xFF0B0F14),
-    deepElevated = Color(0xFF131A22),
-    surface = Color(0xFF131A22),
-    surfaceVariant = Color(0xFF1B2430),
-    surfaceFocused = Color(0xFF243040),
+    deep = Color(0xFF080C12),
+    deepElevated = Color(0xFF0E1520),
+    surface = Color(0xFF131C27),
+    surfaceVariant = Color(0xFF1B2736),
+    surfaceFocused = Color(0xFF25364A),
     teal = Color(0xFF4FD1C5),
-    tealDim = Color(0xFF2F7F78),
+    tealDim = Color(0xFF2C8C83),
     amber = Color(0xFFF6C177),
-    text = Color(0xFFF2F5F7),
-    textMuted = Color(0xFFA9B4C0),
+    text = Color(0xFFF3F6F9),
+    textMuted = Color(0xFFA5B2C0),
     success = Color(0xFF5BE49B),
     error = Color(0xFFFF6B6B),
-    border = Color(0xFF2A3746),
+    border = Color(0xFF2A3B4F),
 )
 
 private val LocalTvPalette = staticCompositionLocalOf { DefaultTvPalette }
@@ -124,9 +124,9 @@ private val RoamTvTypography = Typography().copy(
     bodyLarge = TextStyle(fontSize = 18.sp, lineHeight = 28.sp),
     bodyMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
     bodySmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    labelLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
-    labelMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+    labelLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+    labelMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+    labelSmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
 )
 
 private val RoamTvShapes = Shapes(
@@ -166,7 +166,7 @@ private fun dynamicTvPalette(context: Context): TvPalette = TvPalette(
     deepElevated = Color(ContextCompat.getColor(context, android.R.color.system_neutral1_800)),
     surface = Color(ContextCompat.getColor(context, android.R.color.system_neutral1_800)),
     surfaceVariant = Color(ContextCompat.getColor(context, android.R.color.system_neutral2_800)),
-    surfaceFocused = Color(ContextCompat.getColor(context, android.R.color.system_neutral2_700)),
+    surfaceFocused = Color(ContextCompat.getColor(context, android.R.color.system_neutral1_600)),
     teal = Color(ContextCompat.getColor(context, android.R.color.system_accent1_200)),
     tealDim = Color(ContextCompat.getColor(context, android.R.color.system_accent1_400)),
     amber = Color(ContextCompat.getColor(context, android.R.color.system_accent3_200)),

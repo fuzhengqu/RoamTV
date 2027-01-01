@@ -25,7 +25,7 @@ object WireguardFmt : FmtBase() {
 
         config.remarks = Utils.decodeURIComponent(uri.fragment.orEmpty()).let { it.ifEmpty { "none" } }
         config.server = uri.idnHost
-        config.serverPort = uri.port.toString()
+        config.serverPort = (if (uri.port == -1) 51820 else uri.port).toString()
 
         config.secretKey = uri.userInfo.orEmpty()
         config.localAddress = queryParam["address"] ?: AppConfig.WIREGUARD_LOCAL_ADDRESS_V4
@@ -86,15 +86,10 @@ object WireguardFmt : FmtBase() {
         config.remoteDNS = interfaceParams["dns"] ?: ""
         config.publicKey = peerParams["publickey"].orEmpty()
         config.preSharedKey = peerParams["presharedkey"]?.nullIfBlank()
-        val endpoint = peerParams["endpoint"].orEmpty()
-        val endpointParts = endpoint.split(":", limit = 2)
-        if (endpointParts.size == 2) {
-            config.server = endpointParts[0]
-            config.serverPort = endpointParts[1]
-        } else {
-            config.server = endpoint
-            config.serverPort = ""
-        }
+        val endpoint = peerParams["endpoint"].orEmpty().trim()
+        val (parsedHost, parsedPort) = splitEndpoint(endpoint)
+        config.server = parsedHost
+        config.serverPort = parsedPort
         config.reserved = peerParams["reserved"] ?: "0,0,0"
         config.finalMask = (peerParams["finalmask"] ?: peerParams["fm"] ?: interfaceParams["finalmask"] ?: interfaceParams["fm"])?.nullIfBlank()
 
@@ -128,5 +123,23 @@ object WireguardFmt : FmtBase() {
         config.finalMask?.nullIfBlank()?.let { dicQuery["fm"] = it }
 
         return toUri(config, config.secretKey, dicQuery)
+    }
+
+    internal fun splitEndpoint(endpoint: String): Pair<String, String> {
+        if (endpoint.startsWith("[")) {
+            val closeBracket = endpoint.indexOf(']')
+            if (closeBracket > 1) {
+                val host = endpoint.substring(1, closeBracket)
+                val remainder = endpoint.substring(closeBracket + 1)
+                val port = if (remainder.startsWith(":")) remainder.substring(1) else ""
+                return host to port
+            }
+        }
+        val lastColon = endpoint.lastIndexOf(':')
+        return if (lastColon > 0 && endpoint.indexOf(':') == lastColon) {
+            endpoint.substring(0, lastColon) to endpoint.substring(lastColon + 1)
+        } else {
+            endpoint to ""
+        }
     }
 }

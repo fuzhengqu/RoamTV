@@ -22,6 +22,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -34,7 +36,7 @@ class SubscriptionUpdateService : Service() {
         super.attachBaseContext(newBase?.let(AppLocaleManager::localizedContext))
     }
 
-    private val serviceJob = Job()
+    private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(Dispatchers.IO + serviceJob)
 
     private val runningTasks = AtomicInteger(0)
@@ -53,13 +55,18 @@ class SubscriptionUpdateService : Service() {
 
     override fun onDestroy() {
         LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService is being destroyed")
-        val snapshot = ArrayList(activeWorkers)
-        snapshot.forEach { it.cancel() }
-        activeWorkers.clear()
+        cancelAllWorkers()
         serviceJob.cancel()
         NotificationHelper.stopForeground(this)
         NotificationHelper.cancel(NotificationChannelType.SUBSCRIPTION_UPDATE, this)
         super.onDestroy()
+    }
+
+    private fun cancelAllWorkers() {
+        val snapshot = synchronized(activeWorkers) {
+            ArrayList(activeWorkers).also { activeWorkers.clear() }
+        }
+        snapshot.forEach { it.cancel() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -78,8 +85,12 @@ class SubscriptionUpdateService : Service() {
         when (message.key) {
             AppConfig.MSG_SUB_UPDATE_START -> handleUpdateStart(message)
             AppConfig.MSG_SUB_UPDATE_CANCEL -> {
+                cancelAllWorkers()
+                serviceJob.cancelChildren()
+                runningTasks.set(0)
+                MessageHelper.sendMsg2UI(this, AppConfig.MSG_SUB_UPDATE_FINISH, "")
                 NotificationHelper.stopForeground(this)
-                stopSelf(startId)
+                stopSelf()
             }
 
             else -> {

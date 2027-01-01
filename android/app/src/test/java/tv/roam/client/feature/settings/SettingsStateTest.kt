@@ -15,7 +15,6 @@ class SettingsStateTest {
         assertTrue(state.isVpn)
         assertTrue(state.hevTunnelEnabled)
         assertTrue(state.effectiveLocalProxy)
-        assertEquals("8", state.fieldValue(SettingField.MuxXudpConcurrency))
         assertEquals(AppConfig.DNS_PROXY, state.fieldValue(SettingField.RemoteDns))
     }
 
@@ -42,22 +41,6 @@ class SettingsStateTest {
 
         assertTrue(state.hevTunnelEnabled)
         assertTrue(state.effectiveLocalProxy)
-    }
-
-    @Test
-    fun `mux xudp concurrency parses numbers and falls back on invalid text`() {
-        assertEquals(
-            4,
-            SettingsUiState(
-                fields = mapOf(SettingField.MuxXudpConcurrency to "4"),
-            ).muxXudpConcurrency,
-        )
-        assertEquals(
-            AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt(),
-            SettingsUiState(
-                fields = mapOf(SettingField.MuxXudpConcurrency to "invalid"),
-            ).muxXudpConcurrency,
-        )
     }
 
     @Test

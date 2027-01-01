@@ -6,13 +6,19 @@ import tv.roam.client.handler.MmkvManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 
 object RootLanSharing {
 
+    private const val STOP_JOIN_TIMEOUT_MS = 5_000L
+
+    private val lock = Any()
+    private val sharingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var lanSharingStarted = false
     private var lanShareJob: Job? = null
 
@@ -25,10 +31,11 @@ object RootLanSharing {
      */
     fun startClientSharing(context: Context): Boolean {
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_ROOT_LAN_SHARING) && RootManager.cachedRoot()) {
-            if (lanShareJob != null) return false
-
-            lanSharingStarted = true
-            lanShareJob = CoroutineScope(Dispatchers.IO).launch { RootProxyManager.startClientSharing(context) }
+            synchronized(lock) {
+                if (lanShareJob?.isActive == true) return false
+                lanSharingStarted = true
+                lanShareJob = sharingScope.launch { RootProxyManager.startClientSharing(context) }
+            }
         }
 
         return true
@@ -36,15 +43,27 @@ object RootLanSharing {
 
     /**
      * Remove LAN/tethering sharing rules + helper before stopping the core. Wait for the
-     * async setup to finish first, otherwise a stop during setup tears down before the
-     * rules are installed and they leak (orphan FORWARD/policy-routing rules + client tun).
+     * async setup to finish first (bounded to [STOP_JOIN_TIMEOUT_MS] for traffic-leak-safe
+     * teardown without risking an unbounded main-thread wait), otherwise a stop during setup
+     * tears down before the rules are installed and they leak (orphan FORWARD/policy-routing
+     * rules + client tun).
      */
     fun stopClientSharing(context: Context) {
-        if (!lanSharingStarted) return
+        val pendingJob: Job?
+        synchronized(lock) {
+            if (!lanSharingStarted) return
+            lanSharingStarted = false
+            pendingJob = lanShareJob
+            lanShareJob = null
+        }
 
-        lanSharingStarted = false
-        runBlocking { lanShareJob?.cancelAndJoin() }
-        lanShareJob = null
+        if (pendingJob != null) {
+            runBlocking {
+                withTimeoutOrNull(STOP_JOIN_TIMEOUT_MS) {
+                    pendingJob.cancelAndJoin()
+                }
+            }
+        }
         RootProxyManager.stop(context)
     }
 }

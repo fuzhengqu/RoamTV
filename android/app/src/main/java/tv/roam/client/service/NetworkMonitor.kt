@@ -8,9 +8,13 @@ import tv.roam.client.AppConfig
 import tv.roam.client.extension.delay
 import tv.roam.client.util.LogUtil
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -27,13 +31,20 @@ class NetworkMonitor(
     private val connectivity: ConnectivityManager,
     private val onUnderlyingNetworksChanged: (Array<Network>?) -> Unit,
     private val onHandover: () -> Unit,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val debounceMs: Long = HANDOVER_DEBOUNCE_MS,
 ) {
     private companion object {
         const val HANDOVER_DEBOUNCE_MS = 1000L
     }
 
+    private val stateLock = Any()
+    private val monitorJob = SupervisorJob()
+    private val monitorScope = CoroutineScope(monitorJob + ioDispatcher)
     private var upstream: Network? = null
     private var handoverJob: Job? = null
+
+    @Volatile
     private var registered = false
 
     /**
@@ -53,22 +64,52 @@ class NetworkMonitor(
             .build()
     }
 
-    private val callback = object : ConnectivityManager.NetworkCallback() {
+    internal val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            val previous = upstream
-            upstream = network
-            onUnderlyingNetworksChanged(arrayOf(network))
-            if (previous != null && previous != network) {
-                scheduleHandover(network)
-            }
+            handleAvailable(network)
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-            // it's a good idea to refresh capabilities
-            onUnderlyingNetworksChanged(arrayOf(network))
+            handleCapabilitiesChanged(network)
         }
 
         override fun onLost(network: Network) {
+            handleLost(network)
+        }
+    }
+
+    internal fun handleAvailable(network: Network) {
+        val shouldScheduleHandover: Boolean
+        synchronized(stateLock) {
+            if (!registered) return
+            val previous = upstream
+            upstream = network
+            shouldScheduleHandover = previous != null && previous != network
+        }
+        onUnderlyingNetworksChanged(arrayOf(network))
+        if (shouldScheduleHandover) {
+            scheduleHandover(network)
+        }
+    }
+
+    internal fun handleCapabilitiesChanged(network: Network) {
+        synchronized(stateLock) {
+            if (!registered) return
+            if (upstream != null && upstream != network) return
+        }
+        onUnderlyingNetworksChanged(arrayOf(network))
+    }
+
+    internal fun handleLost(network: Network) {
+        val lostActiveUpstream: Boolean
+        synchronized(stateLock) {
+            if (!registered) return
+            lostActiveUpstream = upstream == network
+            if (lostActiveUpstream) {
+                upstream = null
+            }
+        }
+        if (lostActiveUpstream) {
             onUnderlyingNetworksChanged(null)
         }
     }
@@ -77,24 +118,33 @@ class NetworkMonitor(
      * Starts watching. Safe to call more than once, only the first call registers.
      */
     fun register() {
-        if (registered) return
-        try {
-            connectivity.requestNetwork(request, callback)
-            registered = true
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "NetworkMonitor: Failed to request network", e)
+        synchronized(stateLock) {
+            if (registered) return
+            try {
+                connectivity.requestNetwork(request, callback)
+                registered = true
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "NetworkMonitor: Failed to request network", e)
+            }
         }
     }
 
     /**
      * Stops watching and drops the tracked state. Safe to call more than once.
+     * Prevents late framework callbacks from entering or scheduling handovers
+     * after this method returns.
      */
     fun unregister() {
-        handoverJob?.cancel()
-        handoverJob = null
-        upstream = null
-        if (!registered) return
-        registered = false
+        val wasRegistered: Boolean
+        synchronized(stateLock) {
+            wasRegistered = registered
+            registered = false
+            handoverJob?.cancel()
+            handoverJob = null
+            upstream = null
+        }
+        monitorScope.cancel()
+        if (!wasRegistered) return
         try {
             connectivity.unregisterNetworkCallback(callback)
         } catch (e: Exception) {
@@ -103,16 +153,20 @@ class NetworkMonitor(
     }
 
     private fun scheduleHandover(network: Network) {
-        LogUtil.i(AppConfig.TAG, "NetworkMonitor: Upstream is now $network")
-        handoverJob?.cancel()
-        handoverJob = CoroutineScope(Dispatchers.IO).launch {
-            try {
-                delay(HANDOVER_DEBOUNCE_MS)
-                onHandover()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "NetworkMonitor: Failed to handle upstream change", e)
+        synchronized(stateLock) {
+            if (!registered) return
+            LogUtil.i(AppConfig.TAG, "NetworkMonitor: Upstream is now $network")
+            handoverJob?.cancel()
+            handoverJob = monitorScope.launch {
+                try {
+                    delay(debounceMs)
+                    if (!isActive || !registered) return@launch
+                    onHandover()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "NetworkMonitor: Failed to handle upstream change", e)
+                }
             }
         }
     }

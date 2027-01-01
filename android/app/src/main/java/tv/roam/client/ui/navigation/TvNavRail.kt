@@ -1,7 +1,10 @@
 package tv.roam.client.ui.navigation
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -19,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -26,7 +31,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import tv.roam.client.R
@@ -54,22 +58,27 @@ fun TvNavRail(
         destinationRequesters.getValue(destination ?: TvDestination.Home)
     }
 
+    val railShape = RoundedCornerShape(20.dp)
     // Recreate the restorer group when the destination changes, so moving left
     // from content always lands on the section that is open instead of the
     // geometrically nearest rail row.
     key(current.key) {
         Column(
             modifier = modifier
-                .width(200.dp)
+                .width(212.dp)
                 .fillMaxHeight()
+                .clip(railShape)
+                .background(TvColors.Surface.copy(alpha = 0.78f))
+                .border(1.dp, TvColors.Border.copy(alpha = 0.8f), railShape)
+                .padding(horizontal = 10.dp, vertical = 10.dp)
                 .focusRestorer { currentRequester },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 12.dp),
+                    .height(56.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -82,24 +91,33 @@ fun TvNavRail(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.titleLarge,
                     color = TvColors.Text,
+                    modifier = Modifier.weight(1f),
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .height(1.dp)
+                    .background(TvColors.Border.copy(alpha = 0.6f)),
+            )
+
+            Spacer(Modifier.height(4.dp))
 
             // A television box can report a shorter content area than a 1080p
             // panel. Give the primary items the exact remaining height so the
             // weighted column cannot collapse to zero, then scroll when 1.3x text
             // or a short panel makes them taller than the viewport.
-            val primaryHeight = (maxHeight - 84.dp).coerceAtLeast(52.dp)
+            val primaryHeight = (maxHeight - 96.dp).coerceAtLeast(52.dp)
             Column(
                 modifier = Modifier
                     .height(primaryHeight)
                     .verticalScroll(primaryScroll),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                // The focused border grows slightly; keep it inside the scroll
-                // viewport instead of clipping the first row's top edge.
+                // Keep room at the top edge so the first row's 2dp inset focus ring
+                // and rounded corners are never clipped.
                 Spacer(Modifier.height(6.dp))
                 TvDestination.entries.forEach { destination ->
                     TvRailItem(
@@ -112,9 +130,6 @@ fun TvNavRail(
                         ),
                     )
                 }
-                // "More" is a peer of the primary destinations, not a footer.
-                // It keeps its dialog but shares the same list, spacing and
-                // scroll behaviour.
                 TvRailItem(
                     label = stringResource(R.string.tv_nav_more),
                     iconRes = R.drawable.ic_more_vert_24dp,
@@ -123,7 +138,6 @@ fun TvNavRail(
                     modifier = Modifier.focusRequester(moreRequester),
                 )
             }
-            Spacer(Modifier.height(8.dp))
         }
     }
 }

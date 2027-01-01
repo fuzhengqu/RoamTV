@@ -46,8 +46,11 @@ import java.net.InetSocketAddress
 
 object CoreServiceManager {
 
+    private val coreLock = Any()
+    private val daemonScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
     private val mMsgReceive = ReceiveMessageHandler()
+    private var receiverRegistered = false
     private var currentConfig: ProfileItem? = null
     private var processFinder: XrayProcessFinder? = null
     private var browserDialer: IDialerService? = null
@@ -88,7 +91,7 @@ object CoreServiceManager {
      * `registerReceiver(Context, BroadcastReceiver, IntentFilter, int)`.
      * Starts the V2Ray core service.
      */
-    fun startCoreLoop(vpnInterface: ParcelFileDescriptor?): Boolean {
+    fun startCoreLoop(vpnInterface: ParcelFileDescriptor?): Boolean = synchronized(coreLock) {
         if (isRunning()) {
             LogUtil.w(AppConfig.TAG, "StartCore-Manager: Core already running")
             return false
@@ -106,19 +109,37 @@ object CoreServiceManager {
         } catch (e: Exception) {
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: $message", e)
+            rollbackFailedStart(service)
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
-            NotificationManager.cancelNotification()
             return false
         }
     }
 
+    private fun rollbackFailedStart(service: Service) {
+        networkMonitor?.unregister()
+        networkMonitor = null
+        currentVpnInterface = null
+        CoreNativeManager.reconcileBrowserDialer("")
+        browserDialer?.stop()
+        browserDialer = null
+        if (isRunning()) {
+            runCatching { coreController.stopLoop() }
+                .onFailure { LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to roll back core loop", it) }
+        }
+        NotificationManager.cancelNotification()
+        unregisterReceiverLocked(service)
+    }
+
     @Throws(Exception::class)
     private fun doStartCoreLoop(service: Service, vpnInterface: ParcelFileDescriptor?) {
-        val mFilter = IntentFilter(AppConfig.BROADCAST_ACTION_SERVICE)
-        mFilter.addAction(Intent.ACTION_SCREEN_ON)
-        mFilter.addAction(Intent.ACTION_SCREEN_OFF)
-        mFilter.addAction(Intent.ACTION_USER_PRESENT)
-        ContextCompat.registerReceiver(service, mMsgReceive, mFilter, Utils.receiverFlags())
+        if (!receiverRegistered) {
+            val mFilter = IntentFilter(AppConfig.BROADCAST_ACTION_SERVICE)
+            mFilter.addAction(Intent.ACTION_SCREEN_ON)
+            mFilter.addAction(Intent.ACTION_SCREEN_OFF)
+            mFilter.addAction(Intent.ACTION_USER_PRESENT)
+            ContextCompat.registerReceiver(service, mMsgReceive, mFilter, Utils.receiverFlags())
+            receiverRegistered = true
+        }
 
         currentVpnInterface = vpnInterface
         launchCore(service, vpnInterface)
@@ -132,7 +153,7 @@ object CoreServiceManager {
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for ${config.remarks}")
         val result = CoreConfigManager.getV2rayConfig(service, guid)
-        LogUtil.d(AppConfig.TAG, result.content)
+        LogUtil.d(AppConfig.TAG, "StartCore-Manager: Built V2Ray config status=${result.status}")
         if (!result.status) {
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
         }
@@ -189,21 +210,20 @@ object CoreServiceManager {
      * Unregisters broadcast receivers, stops notifications, and shuts down plugins.
      * @return True if the core was stopped successfully, false otherwise.
      */
-    fun stopCoreLoop(): Boolean {
+    fun stopCoreLoop(): Boolean = synchronized(coreLock) {
         connectionTestScope.coroutineContext.cancelChildren()
-        val service = getService() ?: return false
 
+        // Always unregister the monitor and release core/notification resources even if
+        // the SoftReference to ServiceControl has already been cleared.
         networkMonitor?.unregister()
         networkMonitor = null
         currentVpnInterface = null
 
         if (isRunning()) {
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    coreController.stopLoop()
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
-                }
+            try {
+                coreController.stopLoop()
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
             }
         }
 
@@ -214,16 +234,23 @@ object CoreServiceManager {
             browserDialer = null
         }
 
-        MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
         NotificationManager.cancelNotification()
 
+        val service = getService() ?: return false
+        MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
+        unregisterReceiverLocked(service)
+
+        return true
+    }
+
+    private fun unregisterReceiverLocked(service: Service) {
+        if (!receiverRegistered) return
+        receiverRegistered = false
         try {
             service.unregisterReceiver(mMsgReceive)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to unregister receiver", e)
         }
-
-        return true
     }
 
     /**
@@ -236,11 +263,22 @@ object CoreServiceManager {
         if (networkMonitor != null) return
 
         val connectivity = service.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
-        networkMonitor = NetworkMonitor(
+        lateinit var monitor: NetworkMonitor
+        monitor = NetworkMonitor(
             connectivity = connectivity,
             onUnderlyingNetworksChanged = { networks -> serviceControl?.get()?.setUnderlyingNetworks(networks) },
-            onHandover = { restartCore() },
-        ).also { it.register() }
+            onHandover = {
+                if (isActiveMonitor(monitor) && isRunning()) {
+                    restartCore()
+                }
+            },
+        )
+        networkMonitor = monitor
+        monitor.register()
+    }
+
+    private fun isActiveMonitor(monitor: NetworkMonitor): Boolean = synchronized(coreLock) {
+        networkMonitor === monitor
     }
 
     /**
@@ -253,7 +291,7 @@ object CoreServiceManager {
      *
      * @return True if the core is running again.
      */
-    fun restartCore(): Boolean {
+    fun restartCore(): Boolean = synchronized(coreLock) {
         if (isReloading) return false
         val service = getService() ?: return false
         if (!isRunning()) return false
@@ -489,7 +527,7 @@ object CoreServiceManager {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
 
                     val pendingResult = goAsync()
-                    CoroutineScope(Dispatchers.Default).launch {
+                    daemonScope.launch {
                         try {
                             if (!restartCore() && !isRunning()) {
                                 LogUtil.i(

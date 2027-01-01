@@ -60,6 +60,12 @@ enum class ServerField(
     EchConfigList(R.string.server_lab_ech_config_list),
     VerifyPeerCertByName(R.string.server_lab_verify_peer_cert_by_name),
     PinnedCa256(R.string.server_lab_pinned_ca256),
+    MuxEnabled(R.string.server_lab_mux_enabled, ServerFieldKind.Switch),
+    MuxMaxInnerConns(R.string.server_lab_mux_max_inner_conns, ServerFieldKind.Number),
+    MuxMaxReuseTimes(R.string.server_lab_mux_max_reuse_times, ServerFieldKind.Number),
+    MuxXudpMaxInnerConns(R.string.server_lab_mux_xudp_max_inner_conns, ServerFieldKind.Number),
+    MuxXudpMaxReuseTimes(R.string.server_lab_mux_xudp_max_reuse_times, ServerFieldKind.Number),
+    MuxXudpProxyUdp443(R.string.server_lab_mux_xudp_proxy_udp443, ServerFieldKind.Dropdown),
     Headers(R.string.sub_setting_request_headers, ServerFieldKind.Multiline),
     Content(R.string.server_lab_content, ServerFieldKind.Multiline),
 }
@@ -83,11 +89,13 @@ data class ServerEditorState(
     val errors: Map<ServerField, Int> = emptyMap(),
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
+    val isFetchingCert: Boolean = false,
     val validationAttempt: Int = 0,
     val savedGuid: String? = null,
     val deleted: Boolean = false,
     val restartRequired: Boolean = false,
     @StringRes val generalError: Int? = null,
+    @StringRes val infoMessage: Int? = null,
 ) {
     fun value(field: ServerField): String = values[field].orEmpty()
 
@@ -106,11 +114,13 @@ sealed interface ServerEditorAction {
 
     data class SetValue(val field: ServerField, val value: String) : ServerEditorAction
     data class SetSwitch(val field: ServerField, val value: Boolean) : ServerEditorAction
+    data object FetchCertSha256 : ServerEditorAction
     data object Save : ServerEditorAction
     data object Delete : ServerEditorAction
     data object ConsumeSaved : ServerEditorAction
     data object ConsumeDeleted : ServerEditorAction
     data object ConsumeGeneralError : ServerEditorAction
+    data object ConsumeInfoMessage : ServerEditorAction
 }
 
 /**
@@ -144,6 +154,18 @@ object ServerEditorDefinition {
 
     fun passwordRequired(type: EConfigType): Boolean = type in passwordRequired
 
+    private fun muxFields(state: ServerEditorState): List<ServerField> {
+        val fields = mutableListOf(ServerField.MuxEnabled)
+        if (state.isOn(ServerField.MuxEnabled)) {
+            fields += ServerField.MuxMaxInnerConns
+            fields += ServerField.MuxMaxReuseTimes
+            fields += ServerField.MuxXudpMaxInnerConns
+            fields += ServerField.MuxXudpMaxReuseTimes
+            fields += ServerField.MuxXudpProxyUdp443
+        }
+        return fields
+    }
+
     fun visibleFields(state: ServerEditorState): List<ServerField> {
         val type = state.configType
         val fields = mutableListOf<ServerField>()
@@ -158,12 +180,14 @@ object ServerEditorDefinition {
             EConfigType.VMESS -> {
                 fields += ServerField.Password
                 fields += ServerField.Method
+                fields += muxFields(state)
             }
 
             EConfigType.VLESS -> {
                 fields += ServerField.Password
                 fields += ServerField.Encryption
                 fields += ServerField.Flow
+                fields += muxFields(state)
             }
 
             EConfigType.SHADOWSOCKS -> {

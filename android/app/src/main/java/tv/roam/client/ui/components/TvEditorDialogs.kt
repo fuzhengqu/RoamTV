@@ -1,6 +1,7 @@
 package tv.roam.client.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -33,11 +35,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,16 +62,26 @@ fun TvTextEditDialog(
     password: Boolean = false,
     onFromPhone: (() -> Unit)? = null,
 ) {
-    var text by remember(initialValue) { mutableStateOf(initialValue) }
+    var fieldValue by remember(initialValue) {
+        mutableStateOf(
+            TextFieldValue(
+                text = initialValue,
+                selection = TextRange(initialValue.length),
+            )
+        )
+    }
+    var inputFocused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val firstActionFocus = remember { FocusRequester() }
+    val inputShape = RoundedCornerShape(12.dp)
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     TvDialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .heightIn(max = 520.dp)
-                .verticalScroll(rememberScrollState()),
+                .heightIn(max = 540.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(top = 6.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -76,8 +90,8 @@ fun TvTextEditDialog(
                 color = TvColors.Text,
             )
             BasicTextField(
-                value = text,
-                onValueChange = { text = it },
+                value = fieldValue,
+                onValueChange = { fieldValue = it },
                 textStyle = TextStyle(
                     color = TvColors.Text,
                     fontSize = 18.sp,
@@ -97,13 +111,18 @@ fun TvTextEditDialog(
                     },
                     imeAction = if (multiline) ImeAction.Default else ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(onDone = { onSave(text) }),
+                keyboardActions = KeyboardActions(onDone = { onSave(fieldValue.text) }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (multiline) 200.dp else 72.dp)
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown &&
-                            event.key == Key.DirectionDown
+                            event.key == Key.DirectionDown &&
+                            TvFocusHelpers.shouldLeaveFieldOnDown(
+                                text = fieldValue.text,
+                                selectionEnd = fieldValue.selection.end,
+                                multiline = multiline,
+                            )
                         ) {
                             firstActionFocus.requestFocus()
                             true
@@ -112,11 +131,20 @@ fun TvTextEditDialog(
                         }
                     }
                     .focusRequester(focus)
-                    .background(TvColors.SurfaceVariant, RoundedCornerShape(12.dp))
+                    .onFocusChanged { inputFocused = it.isFocused }
+                    .background(
+                        if (inputFocused) TvColors.SurfaceFocused else TvColors.SurfaceVariant,
+                        inputShape,
+                    )
+                    .border(
+                        width = if (inputFocused) 2.dp else 1.dp,
+                        color = if (inputFocused) TvColors.Teal else TvColors.Border,
+                        shape = inputShape,
+                    )
                     .padding(14.dp),
                 decorationBox = { inner ->
                     Box {
-                        if (text.isEmpty()) {
+                        if (fieldValue.text.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.tv_editor_value_hint),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -155,7 +183,7 @@ fun TvTextEditDialog(
                 }
                 TvPrimaryButton(
                     text = stringResource(R.string.tv_editor_save),
-                    onClick = { onSave(text) },
+                    onClick = { onSave(fieldValue.text) },
                 )
             }
         }

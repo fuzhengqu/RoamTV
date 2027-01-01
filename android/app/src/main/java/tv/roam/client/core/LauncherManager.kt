@@ -3,6 +3,8 @@ package tv.roam.client.core
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import tv.roam.client.AppConfig
 import tv.roam.client.R
@@ -23,14 +25,15 @@ object LauncherManager {
 
     fun startServiceFromToggle(context: Context): Boolean {
         if (MmkvManager.getSelectServer().isNullOrEmpty()) {
-            context.toast(R.string.app_tile_first_use)
+            showToastOnMain(context) { it.toast(R.string.app_tile_first_use) }
             return false
         }
         try {
             startContextService(context)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "LauncherManager: ${e.message}", e)
-            context.toast(e.message ?: e.javaClass.simpleName)
+            val msg = e.message ?: e.javaClass.simpleName
+            showToastOnMain(context) { it.toast(msg) }
             return false
         }
         return true
@@ -47,7 +50,8 @@ object LauncherManager {
             startContextService(context)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "LauncherManager: ${e.message}", e)
-            context.toast(e.message ?: e.javaClass.simpleName)
+            val msg = e.message ?: e.javaClass.simpleName
+            showToastOnMain(context) { it.toast(msg) }
         }
     }
 
@@ -96,14 +100,13 @@ object LauncherManager {
         SettingsManager.refreshRuntimeSocksPort()
 
         if (config.insecure == true && config.pinnedCA256.isNullOrEmpty()) {
-            context.toastError(R.string.toast_allow_insecure_deprecated)
-            Utils.setClipboard(context, context.getString(R.string.toast_allow_insecure_deprecated))
+            showToastOnMain(context) { it.toastError(R.string.toast_allow_insecure_deprecated) }
         }
 
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PROXY_SHARING)) {
-            context.toast(R.string.toast_warning_pref_proxysharing_short)
+            showToastOnMain(context) { it.toast(R.string.toast_warning_pref_proxysharing_short) }
         } else {
-            context.toast(R.string.toast_services_start)
+            showToastOnMain(context) { it.toast(R.string.toast_services_start) }
         }
 
         val isRootMode = SettingsManager.isRootMode()
@@ -136,6 +139,15 @@ object LauncherManager {
                 throw IllegalStateException(e.message ?: e.javaClass.simpleName, e)
             }
             throw e
+        }
+    }
+
+    private fun showToastOnMain(context: Context, block: (Context) -> Unit) {
+        val appContext = context.applicationContext ?: context
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            block(appContext)
+        } else {
+            Handler(Looper.getMainLooper()).post { block(appContext) }
         }
     }
 }

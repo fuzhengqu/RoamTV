@@ -8,6 +8,7 @@ import tv.roam.client.enums.EConfigType
 import tv.roam.client.enums.NetworkType
 import tv.roam.client.extension.idnHost
 import tv.roam.client.extension.nullIfBlank
+import tv.roam.client.util.Base64Util
 import tv.roam.client.util.JsonUtil
 import tv.roam.client.util.LogUtil
 import tv.roam.client.util.Utils
@@ -28,7 +29,7 @@ object VmessFmt : FmtBase() {
         val config = ProfileItem.create(EConfigType.VMESS)
 
         var result = str.replace(EConfigType.VMESS.protocolScheme, "")
-        result = Utils.decode(result)
+        result = Base64Util.decode(result)
         if (TextUtils.isEmpty(result)) {
             LogUtil.w(AppConfig.TAG, "Toast decoding failed")
             return null
@@ -147,7 +148,7 @@ object VmessFmt : FmtBase() {
         vmessQRCode.pcs = config.pinnedCA256.orEmpty()
 
         val json = JsonUtil.toJson(vmessQRCode)
-        return Utils.encode(json)
+        return Base64Util.encode(json)
     }
 
     /**
@@ -165,7 +166,7 @@ object VmessFmt : FmtBase() {
 
         config.remarks = Utils.decodeURIComponent(uri.fragment.orEmpty()).let { it.ifEmpty { "none" } }
         config.server = uri.idnHost
-        config.serverPort = uri.port.toString()
+        config.serverPort = (if (uri.port == -1) AppConfig.DEFAULT_PORT else uri.port).toString()
         config.password = uri.userInfo
         config.method = AppConfig.DEFAULT_SECURITY
 

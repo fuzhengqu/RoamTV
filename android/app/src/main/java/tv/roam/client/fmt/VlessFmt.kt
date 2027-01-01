@@ -1,5 +1,6 @@
 package tv.roam.client.fmt
 
+import tv.roam.client.AppConfig
 import tv.roam.client.dto.entities.ProfileItem
 import tv.roam.client.enums.EConfigType
 import tv.roam.client.extension.idnHost
@@ -23,7 +24,7 @@ object VlessFmt : FmtBase() {
 
         config.remarks = Utils.decodeURIComponent(uri.fragment.orEmpty()).let { it.ifEmpty { "none" } }
         config.server = uri.idnHost
-        config.serverPort = uri.port.toString()
+        config.serverPort = (if (uri.port == -1) AppConfig.DEFAULT_PORT else uri.port).toString()
         config.password = uri.userInfo
         config.method = queryParam["encryption"] ?: "none"
 

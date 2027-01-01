@@ -23,6 +23,7 @@ import tv.roam.client.util.LogUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.min
@@ -35,6 +36,7 @@ object NotificationManager {
     private const val NOTIFICATION_ICON_THRESHOLD = 3000
     private const val QUERY_INTERVAL_MS = 2000L
 
+    private val notificationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var lastQueryTime = 0L
     private var mBuilder: NotificationCompat.Builder? = null
     private var speedNotificationJob: Job? = null
@@ -46,12 +48,13 @@ object NotificationManager {
      * television. The notification text is still refreshed when the setting is
      * enabled.
      */
+    @Synchronized
     fun startSpeedNotification() {
-        if (speedNotificationJob != null || CoreServiceManager.isRunning() == false) return
+        if (speedNotificationJob?.isActive == true || !CoreServiceManager.isRunning()) return
 
         var lastZeroSpeed = false
 
-        speedNotificationJob = CoroutineScope(Dispatchers.IO).launch {
+        speedNotificationJob = notificationScope.launch {
             while (isActive) {
                 lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed)
                 delay(QUERY_INTERVAL_MS)
@@ -134,21 +137,22 @@ object NotificationManager {
     }
 
     /**
-     * Cancels the notification.
+     * Cancels the notification and stops the traffic sampler even if the
+     * service reference has already been cleared.
      */
+    @Synchronized
     fun cancelNotification() {
-        val service = getService() ?: return
-        service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
-
-        mBuilder = null
         speedNotificationJob?.cancel()
         speedNotificationJob = null
+        mBuilder = null
         mNotificationManager = null
+        getService()?.stopForeground(Service.STOP_FOREGROUND_REMOVE)
     }
 
     /**
      * Stops the speed notification.
      */
+    @Synchronized
     fun stopSpeedNotification() {
         speedNotificationJob?.let {
             it.cancel()

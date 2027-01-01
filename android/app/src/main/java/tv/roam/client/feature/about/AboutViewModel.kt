@@ -7,12 +7,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import tv.roam.client.core.CoreNativeManager
 import tv.roam.client.dto.TranslatorsCredit
 import tv.roam.client.dto.TranslatorsParser
 import tv.roam.client.mvvm.BaseViewModel
 import tv.roam.client.util.Utils
 
 internal data class AboutUiState(
+    val libVersion: String = "",
     val licenseLines: List<String> = emptyList(),
     val legalNoticeLines: List<String> = emptyList(),
     val translatorLines: List<String> = emptyList(),
@@ -87,12 +89,14 @@ class AboutViewModel(application: Application) : BaseViewModel(application) {
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            val libVersion = runCatching { CoreNativeManager.getLibVersion() }.getOrDefault("")
             val licenses = Utils.readTextFromAssets(app, "open_source_licenses.html")
             val translators = Utils.readTextFromAssets(app, "translators.json")
             val notice = Utils.readTextFromAssets(app, "legal/NOTICE.txt")
             val gpl = Utils.readTextFromAssets(app, "legal/LICENSE.txt")
             val sjcl = Utils.readTextFromAssets(app, "pairing/LICENSE-sjcl.txt")
             _uiState.value = AboutUiState(
+                libVersion = libVersion,
                 licenseLines = htmlToPlainLines(licenses),
                 legalNoticeLines = plainTextLines(notice) +
                     plainTextLines(gpl) +

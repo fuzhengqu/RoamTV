@@ -21,4 +21,23 @@ class JsonUtilTest {
         assertEquals("1700000000000", output["timestamp"].asString)
         assertEquals("0.4", output["name"].asString)
     }
+
+    @Test
+    fun parseHeadersToMapTreatsNullAndBlankHeadersAsEmpty() {
+        assertEquals(emptyMap<String, String>(), JsonUtil.parseHeadersToMap(null))
+        assertEquals(emptyMap<String, String>(), JsonUtil.parseHeadersToMap(""))
+        assertEquals(emptyMap<String, String>(), JsonUtil.parseHeadersToMap("   "))
+    }
+
+    @Test
+    fun parseHeadersToMapKeepsNonBlankHeaderEntries() {
+        val headers = JsonUtil.parseHeadersToMap(
+            """{"User-Agent":"RoamTV","X-Number":42,"X-Bool":true,"":"drop","X-Empty":"","X-Null":null}"""
+        )
+
+        assertEquals(
+            mapOf("User-Agent" to "RoamTV", "X-Number" to "42", "X-Bool" to "true"),
+            headers
+        )
+    }
 }

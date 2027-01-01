@@ -8,13 +8,15 @@ version 3, section 6.
 
 RoamTV is derived from v2rayNG 2.3.15 (upstream `2dust/v2rayNG`, commit
 `57907cf354d9769200ed4717b4430d605abe0952`), licensed GPL-3.0. Selected
-protocol, import, theme, routing/DNS, backup, asset, per-app, service and
-security changes were adapted from the 2.4.1-2.4.7 pre-releases reviewed on
-2026-11-27, 2026-12-06 and 2026-12-18, including xdrive transport, proxy-chain
-list storage, routing-ID repair, DNS list trimming, dynamic SOCKS port
-persistence, certificate-probe SNI validation, root-mode startup and DNS
-handling, routing/service/backup/asset stability fixes and native-core
-updates; the upstream phone/TV UI refactor was not adopted. See `docs/UPSTREAM_V2RAYNG.md`. The full text
+protocol, import, transport, routing, backup, asset, per-app, service and
+security changes were adapted from the 2.4.1-2.4.9 pre-releases reviewed on
+2026-11-27, 2026-12-06, 2026-12-18 and 2026-12-28, including xdrive transport,
+per-profile Mux settings, policy-group strategy import, proxy-chain list
+storage, routing-ID repair, DNS list trimming, dynamic SOCKS port persistence,
+certificate-probe SNI validation and stale-lookup guard, Geo asset fallback,
+root-mode startup and DNS handling, routing/service/backup/asset stability
+fixes and native-core updates (AndroidLibXrayLite v26.12.22 / Xray-core
+26.12.22); the upstream phone/TV UI refactor was not adopted. See `docs/UPSTREAM_V2RAYNG.md`. The full text
 is in `LICENSE` at the repository root and must remain verbatim. The
 modification declaration and date are in `NOTICE`. Third-party copyright and
 license texts are in `android/app/src/main/assets/open_source_licenses.html`,

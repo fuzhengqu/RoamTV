@@ -1,6 +1,7 @@
 package tv.roam.client.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -86,7 +87,7 @@ fun TvTopBar(
                 onClick = onBack,
                 modifier = backFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier,
                 colors = IconButtonDefaults.colors(
-                    containerColor = Color.Transparent,
+                    containerColor = TvColors.SurfaceVariant.copy(alpha = 0.45f),
                     contentColor = TvColors.Text,
                     focusedContainerColor = TvColors.Teal,
                     focusedContentColor = TvColors.Deep,
@@ -101,7 +102,7 @@ fun TvTopBar(
                     contentDescription = stringResource(R.string.acc_back),
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(12.dp))
         }
         Text(
             text = title,
@@ -113,7 +114,7 @@ fun TvTopBar(
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             content = actions,
         )
     }
@@ -125,10 +126,15 @@ fun TvKeyHintBar(
     hints: List<Pair<String, String>>,
     modifier: Modifier = Modifier,
 ) {
+    val barShape = RoundedCornerShape(12.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(40.dp),
+            .height(42.dp)
+            .clip(barShape)
+            .background(TvColors.Surface.copy(alpha = 0.72f))
+            .border(1.dp, TvColors.Border.copy(alpha = 0.7f), barShape)
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -137,10 +143,12 @@ fun TvKeyHintBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                val capShape = RoundedCornerShape(6.dp)
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(capShape)
                         .background(TvColors.SurfaceVariant)
+                        .border(1.dp, TvColors.Border, capShape)
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
                     Text(
@@ -153,6 +161,8 @@ fun TvKeyHintBar(
                     text = action,
                     style = MaterialTheme.typography.labelMedium,
                     color = TvColors.TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -173,7 +183,7 @@ fun TvRailLayout(
             val availableHeight = maxHeight
             Row(Modifier.fillMaxSize()) {
                 rail(availableHeight)
-                Spacer(Modifier.width(24.dp))
+                Spacer(Modifier.width(20.dp))
                 Box(
                     modifier = Modifier
                         .weight(1f)

@@ -4,6 +4,39 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.saveable.listSaver
 import tv.roam.client.R
 import tv.roam.client.dto.entities.SubscriptionUsageInfo
+import tv.roam.client.util.LogUtil
+
+/** Pending payload received from an external VIEW/SEND intent awaiting explicit user approval. */
+data class ExternalImportRequest(
+    val payload: String,
+    val previewSummary: String,
+)
+
+/**
+ * Builds a concise, secret-redacted preview for an external import confirmation dialog.
+ * Never exposes embedded credentials, query tokens, or raw long secrets.
+ */
+fun buildExternalImportPreview(payload: String): String {
+    val lines = payload.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    if (lines.isEmpty()) return ""
+    val first = lines.first()
+    val lead = when {
+        first.startsWith("{") || first.startsWith("[") -> "JSON configuration"
+        first.startsWith("[Interface]", ignoreCase = true) -> "WireGuard configuration"
+        first.contains("://") -> {
+            val scheme = first.substringBefore("://").lowercase()
+            if (scheme == "http" || scheme == "https") {
+                LogUtil.redactUrl(first)
+            } else {
+                val redacted = LogUtil.redactUrl(first)
+                if (redacted.startsWith("<")) "$scheme://..." else redacted
+            }
+        }
+        else -> first.take(48).let { if (first.length > 48) "$it..." else it }
+    }
+    val clipped = if (lead.length > 72) "${lead.take(69)}..." else lead
+    return if (lines.size > 1) "$clipped (+${lines.size - 1})" else clipped
+}
 
 /** Pure logic extracted from the archived phone UI so TV screens and tests can share it. */
 data class ServerDeleteTarget(

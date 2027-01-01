@@ -99,6 +99,7 @@ class PairingViewModel(application: Application) : BaseViewModel(application) {
                 bindAddress = bindAddress,
                 pageHtml = pageHtml,
                 sjclJs = sjclJs,
+                advertisedHost = address.hostAddress,
                 onText = { text ->
                     viewModelScope.launch(Dispatchers.Main) {
                         _uiState.value = _uiState.value.copy(

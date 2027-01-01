@@ -43,21 +43,29 @@ class TProxyService(
     /**
      * Starts the tun2socks process with the appropriate parameters.
      */
-    override fun startTun2Socks() {
-//        LogUtil.i(AppConfig.TAG, "Starting HevSocks5Tunnel via JNI")
-
+    override fun startTun2Socks(): Boolean {
         val configContent = buildConfig()
-        val configFile = File(context.filesDir, "hev-socks5-tunnel.yaml").apply {
-            writeText(configContent)
-        }
-//        LogUtil.i(AppConfig.TAG, "Config file created: ${configFile.absolutePath}")
-        LogUtil.d(AppConfig.TAG, "HevSocks5Tunnel Config content:\n$configContent")
-
+        val configFile = File(context.filesDir, "hev-socks5-tunnel.yaml")
         try {
-//            LogUtil.i(AppConfig.TAG, "TProxyStartService...")
-            TProxyStartService(configFile.absolutePath, vpnInterface.fd)
+            configFile.writeText(configContent)
+            configFile.setReadable(false, false)
+            configFile.setReadable(true, true)
+            configFile.setWritable(false, false)
+            configFile.setWritable(true, true)
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "HevSocks5Tunnel exception: ${e.message}")
+            LogUtil.e(AppConfig.TAG, "HevSocks5Tunnel failed to write config", e)
+            return false
+        }
+
+        return try {
+            val started = TProxyStartService(configFile.absolutePath, vpnInterface.fd)
+            if (!started) {
+                LogUtil.e(AppConfig.TAG, "HevSocks5Tunnel TProxyStartService returned false")
+            }
+            started
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "HevSocks5Tunnel exception", e)
+            false
         }
     }
 

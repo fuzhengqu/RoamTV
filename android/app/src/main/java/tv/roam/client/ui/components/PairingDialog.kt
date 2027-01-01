@@ -1,5 +1,10 @@
 package tv.roam.client.ui.components
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,14 +23,53 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import tv.roam.client.R
+import tv.roam.client.extension.toast
 import tv.roam.client.feature.pairing.PairingStatus
 import tv.roam.client.feature.pairing.PairingUiState
+import tv.roam.client.feature.pairing.PairingViewModel
 import tv.roam.client.ui.theme.TvColors
+
+/**
+ * Shared Android 17+ (`ACCESS_LOCAL_NETWORK`) permission gate for opening a
+ * phone-pairing session from any TV screen or dialog.
+ */
+@Composable
+fun rememberPairingStarter(
+    pairingViewModel: PairingViewModel,
+    onReadyToShow: () -> Unit,
+): () -> Unit {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            pairingViewModel.start()
+            onReadyToShow()
+        } else {
+            context.toast(R.string.tv_pairing_permission_denied)
+        }
+    }
+    return {
+        if (Build.VERSION.SDK_INT >= 37 &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_LOCAL_NETWORK,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            launcher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        } else {
+            pairingViewModel.start()
+            onReadyToShow()
+        }
+    }
+}
 
 @Composable
 fun PairingDialog(

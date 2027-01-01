@@ -63,22 +63,31 @@ class CoreOutboundBuilderXdriveTest {
     @Test
     fun `xdrive mux is always enabled and coerced into accepted ranges`() {
         val mux = CoreOutboundBuilder.buildXdriveMux(
-            concurrency = "0",
-            xudpConcurrency = "-1",
+            maxInnerConns = 0,
+            xudpMaxInnerConns = -1,
             xudpProxyUDP443 = "skip",
         )
 
-        assertEquals(true, mux.enabled)
-        assertEquals(8, mux.concurrency)
+        assertEquals(8, mux.maxInnerConns)
         assertEquals(
-            AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt(),
-            mux.xudpConcurrency,
+            AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+            mux.xudpMaxInnerConns,
         )
-        assertEquals("reject", mux.xudpProxyUDP443)
+        assertNull(mux.xudpProxyUDP443)
+        assertNull(mux.maxReuseTimes)
+        assertNull(mux.xudpMaxReuseTimes)
 
-        val valid = CoreOutboundBuilder.buildXdriveMux("16", "4", "allow")
-        assertEquals(16, valid.concurrency)
-        assertEquals(4, valid.xudpConcurrency)
+        val valid = CoreOutboundBuilder.buildXdriveMux(
+            maxInnerConns = 16,
+            xudpMaxInnerConns = 4,
+            xudpProxyUDP443 = "allow",
+            maxReuseTimes = 64,
+            xudpMaxReuseTimes = 0,
+        )
+        assertEquals(16, valid.maxInnerConns)
+        assertEquals(4, valid.xudpMaxInnerConns)
         assertEquals("allow", valid.xudpProxyUDP443)
+        assertEquals(64, valid.maxReuseTimes)
+        assertEquals(0, valid.xudpMaxReuseTimes)
     }
 }

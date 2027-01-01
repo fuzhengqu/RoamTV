@@ -1,7 +1,5 @@
 package tv.roam.client.ui.screens
 
-import android.content.ClipData
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -30,18 +28,17 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import tv.roam.client.AppConfig
-import tv.roam.client.BuildConfig
 import tv.roam.client.R
 import tv.roam.client.dto.entities.WebDavConfig
 import tv.roam.client.extension.toast
 import tv.roam.client.feature.backup.BackupAction
 import tv.roam.client.feature.backup.BackupUiState
 import tv.roam.client.feature.backup.BackupViewModel
+import tv.roam.client.helper.BackupShareHelper
 import tv.roam.client.ui.components.TvConfirmDialog
 import tv.roam.client.ui.components.TvDialog
 import tv.roam.client.ui.components.TvKeyHintBar
@@ -53,7 +50,6 @@ import tv.roam.client.ui.components.TvSettingsRow
 import tv.roam.client.ui.components.TvTextEditDialog
 import tv.roam.client.ui.components.TvTopBar
 import tv.roam.client.ui.theme.TvColors
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -112,21 +108,8 @@ fun BackupScreen(
         val path = state.shareFilePath ?: return@LaunchedEffect
         viewModel.onAction(BackupAction.ConsumeShare)
         runCatching {
-            val file = File(path)
-            val uri = FileProvider.getUriForFile(
-                context,
-                BuildConfig.APPLICATION_ID + ".cache",
-                file,
-            )
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/zip"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                clipData = ClipData.newUri(context.contentResolver, file.name, uri)
-            }
-            context.startActivity(
-                Intent.createChooser(intent, shareTitle)
-            )
+            val chooser = BackupShareHelper.buildShareChooser(context, path, shareTitle)
+            context.startActivity(chooser)
         }.onFailure {
             context.toast(R.string.toast_failure)
         }

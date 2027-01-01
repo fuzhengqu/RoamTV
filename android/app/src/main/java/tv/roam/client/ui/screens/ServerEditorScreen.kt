@@ -213,6 +213,9 @@ fun ServerEditorScreen(
                             ServerEditorAction.SetSwitch(field, !state.isOn(field))
                         )
                     },
+                    onFetchCert = {
+                        viewModel.onAction(ServerEditorAction.FetchCertSha256)
+                    },
                     onSave = { viewModel.onAction(ServerEditorAction.Save) },
                     onDelete = { showDelete = true },
                 )
@@ -251,14 +254,17 @@ fun ServerEditorScreen(
         val optionsRes = ServerEditorMapper.optionsRes(field, state.configType, state.values)
         if (optionsRes != null) {
             val options = stringArrayResource(optionsRes).toList()
+            val optionValues = ServerEditorMapper.optionValuesRes(field)
+                ?.let { stringArrayResource(it).toList() }
+                ?: options
             TvOptionsDialog(
                 title = stringResource(
                     ServerEditorMapper.labelRes(field, state.configType, state.values)
                 ),
                 options = options,
-                selectedIndex = options.indexOf(state.value(field)),
+                selectedIndex = optionValues.indexOf(state.value(field)),
                 onSelectIndex = { index ->
-                    viewModel.onAction(ServerEditorAction.SetValue(field, options[index]))
+                    viewModel.onAction(ServerEditorAction.SetValue(field, optionValues[index]))
                     dropdownField = null
                 },
                 onDismiss = { dropdownField = null },
@@ -298,6 +304,13 @@ fun ServerEditorScreen(
             viewModel.onAction(ServerEditorAction.ConsumeGeneralError)
         }
     }
+
+    state.infoMessage?.let { messageRes ->
+        LaunchedEffect(messageRes) {
+            context.toast(messageRes)
+            viewModel.onAction(ServerEditorAction.ConsumeInfoMessage)
+        }
+    }
 }
 
 @Composable
@@ -308,9 +321,11 @@ private fun EditorForm(
     onEditText: (ServerField) -> Unit,
     onOpenDropdown: (ServerField) -> Unit,
     onToggle: (ServerField) -> Unit,
+    onFetchCert: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val fetchCertFocus = remember { FocusRequester() }
     val fields = ServerEditorDefinition.visibleFields(state)
     val sections = fields.groupBy(ServerEditorDefinition::sectionOf)
     Column(
@@ -330,6 +345,22 @@ private fun EditorForm(
                 val requester = fieldFocus.getValue(field)
                 val value = state.value(field)
                 val errorRes = state.errors[field]
+                val optionLabel = if (field.kind == ServerFieldKind.Dropdown) {
+                    val valuesRes = ServerEditorMapper.optionValuesRes(field)
+                    val labelsRes = ServerEditorMapper.optionsRes(
+                        field,
+                        state.configType,
+                        state.values,
+                    )
+                    if (valuesRes != null && labelsRes != null) {
+                        val index = stringArrayResource(valuesRes).indexOf(value)
+                        if (index >= 0) stringArrayResource(labelsRes).getOrNull(index) else null
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
                 val display = when {
                     field.kind == ServerFieldKind.Switch ->
                         stringResource(
@@ -338,6 +369,7 @@ private fun EditorForm(
 
                     field.secret && value.isNotEmpty() -> "••••••"
                     value.isEmpty() -> stringResource(R.string.tv_editor_not_set)
+                    optionLabel != null -> optionLabel
                     else -> value
                 }
                 Column {
@@ -368,6 +400,22 @@ private fun EditorForm(
                             style = MaterialTheme.typography.bodySmall,
                             color = TvColors.Error,
                             modifier = Modifier.padding(start = 16.dp, top = 2.dp),
+                        )
+                    }
+                    if (field == ServerField.PinnedCa256) {
+                        TvSecondaryButton(
+                            text = stringResource(
+                                if (state.isFetchingCert) {
+                                    R.string.tv_editor_loading
+                                } else {
+                                    R.string.pinned_ca256_action_fetch
+                                }
+                            ),
+                            onClick = onFetchCert,
+                            enabled = !state.isFetchingCert,
+                            modifier = Modifier
+                                .padding(start = 16.dp, top = 4.dp)
+                                .focusRequester(fetchCertFocus),
                         )
                     }
                 }

@@ -4,10 +4,12 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import tv.roam.client.contracts.IDialerService
+import java.net.URI
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.atomic.AtomicLong
@@ -45,6 +47,8 @@ class DialerWebviewService : IDialerService {
                 settings.apply {
                     javaScriptEnabled = true
                     domStorageEnabled = true
+                    allowFileAccess = false
+                    allowContentAccess = false
                     // Allow JS to run even if not triggered by user
                     mediaPlaybackRequiresUserGesture = false
                     // Prevent aggressive caching issues
@@ -52,6 +56,13 @@ class DialerWebviewService : IDialerService {
                 }
 
                 webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                    ): Boolean {
+                        return !isAllowedDialerNavigation(dialerAddr, request?.url?.toString())
+                    }
+
                     override fun onPageFinished(view: WebView?, url: String?) {
                         if (view === webView) {
                             view?.onResume()
@@ -70,6 +81,19 @@ class DialerWebviewService : IDialerService {
                 e.addSuppressed(cleanupError)
             }
             throw e
+        }
+    }
+
+    internal companion object {
+        internal fun isAllowedDialerNavigation(dialerAddr: String, targetUrl: String?): Boolean {
+            if (dialerAddr.isBlank() || targetUrl.isNullOrBlank()) return false
+            val expected = runCatching { URI("http://$dialerAddr/") }.getOrNull() ?: return false
+            val target = runCatching { URI(targetUrl) }.getOrNull() ?: return false
+            val expectedPort = if (expected.port == -1) 80 else expected.port
+            val targetPort = if (target.port == -1) 80 else target.port
+            return target.scheme.equals("http", ignoreCase = true) &&
+                target.host.equals(expected.host, ignoreCase = true) &&
+                targetPort == expectedPort
         }
     }
 

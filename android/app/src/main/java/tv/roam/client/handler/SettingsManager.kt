@@ -129,10 +129,8 @@ object SettingsManager {
      * @return The RulesetItem.
      */
     fun getRoutingRuleset(index: Int): RulesetItem? {
-        if (index < 0) return null
-
         val rulesetList = MmkvManager.decodeRoutingRulesets()
-        if (rulesetList.isNullOrEmpty()) return null
+        if (rulesetList.isNullOrEmpty() || index !in rulesetList.indices) return null
 
         return rulesetList[index]
     }
@@ -163,10 +161,8 @@ object SettingsManager {
      * @param index The index of the ruleset.
      */
     fun removeRoutingRuleset(index: Int): Boolean {
-        if (index < 0) return false
-
         val rulesetList = MmkvManager.decodeRoutingRulesets()
-        if (rulesetList.isNullOrEmpty()) return false
+        if (rulesetList.isNullOrEmpty() || index !in rulesetList.indices) return false
 
         rulesetList.removeAt(index)
         return MmkvManager.encodeRoutingRulesets(rulesetList)
@@ -368,7 +364,8 @@ object SettingsManager {
      */
     fun getVpnDnsServers(): List<String> {
         val vpnDns = MmkvManager.decodeSettingsString(AppConfig.PREF_VPN_DNS) ?: AppConfig.DNS_VPN
-        return parseDnsServers(vpnDns) { Utils.isPureIpAddress(it) }
+        val parsed = parseDnsServers(vpnDns) { Utils.isPureIpAddress(it) }
+        return parsed.ifEmpty { listOf(AppConfig.DNS_VPN) }
     }
 
     /**
@@ -417,7 +414,7 @@ object SettingsManager {
      *         if no valid selection is found or if the stored index is invalid.
      */
     fun getCurrentVpnInterfaceAddressConfig(): VpnInterfaceAddressConfig {
-        val selectedIndex = MmkvManager.decodeSettingsString(AppConfig.PREF_VPN_INTERFACE_ADDRESS_CONFIG_INDEX, "0")?.toInt()
+        val selectedIndex = MmkvManager.decodeSettingsString(AppConfig.PREF_VPN_INTERFACE_ADDRESS_CONFIG_INDEX, "0")?.toIntOrNull()
         return VpnInterfaceAddressConfig.getConfigByIndex(selectedIndex ?: 0)
     }
 
@@ -488,8 +485,6 @@ object SettingsManager {
         ensureDefaultValue(AppConfig.PREF_DELAY_TEST_URL, AppConfig.DELAY_TEST_URL)
         ensureDefaultValue(AppConfig.PREF_IP_API_URL, AppConfig.IP_API_URL)
         ensureDefaultValue(AppConfig.PREF_HEV_TUNNEL_RW_TIMEOUT, AppConfig.HEVTUN_RW_TIMEOUT)
-        ensureDefaultValue(AppConfig.PREF_MUX_CONCURRENCY, "8")
-        ensureDefaultValue(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY)
         ensureDefaultValue(AppConfig.PREF_FRAGMENT_LENGTH, "50-100")
         ensureDefaultValue(AppConfig.PREF_FRAGMENT_INTERVAL, "10-20")
         ensureDefaultValue(AppConfig.PREF_FRAGMENT_MAXSPLIT, "10")

@@ -3,6 +3,7 @@ package tv.roam.client.util
 import android.util.Log
 import tv.roam.client.AppConfig
 import tv.roam.client.handler.MmkvManager
+import java.net.URI
 import java.util.Locale
 
 object LogUtil {
@@ -12,6 +13,23 @@ object LogUtil {
 
     @Volatile
     private var cachedMinPriority: Int = CACHE_UNSET
+
+    /**
+     * Strips credentials, query parameters, and fragments from a URL before logging so
+     * subscription tokens, Basic Auth userinfo, or share secrets never reach logcat.
+     */
+    fun redactUrl(raw: String?): String {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty()) return "<empty-url>"
+        return runCatching {
+            val uri = URI(trimmed)
+            val scheme = uri.scheme?.takeIf { it.isNotBlank() } ?: return "<redacted-url>"
+            val host = uri.host?.takeIf { it.isNotBlank() } ?: return "$scheme://<redacted>"
+            val portPart = if (uri.port != -1) ":${uri.port}" else ""
+            val pathMarker = if (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/") "" else "/..."
+            "$scheme://$host$portPart$pathMarker"
+        }.getOrDefault("<redacted-url>")
+    }
 
     private fun parsePriority(level: String?): Int {
         return when ((level ?: DEFAULT_LEVEL).lowercase(Locale.US)) {

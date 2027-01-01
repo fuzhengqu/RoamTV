@@ -156,6 +156,7 @@ class ServerEditorMapperTest {
                 ServerField.Address to "example.com",
                 ServerField.Port to "443",
                 ServerField.Password to "uuid",
+                ServerField.Network to NetworkType.XHTTP.type,
                 ServerField.XhttpExtra to "{not json",
             ),
         )
@@ -164,6 +165,163 @@ class ServerEditorMapperTest {
             R.string.tv_editor_error_json,
             ServerEditorMapper.validate(state)[ServerField.XhttpExtra],
         )
+    }
+
+    @Test
+    fun `hidden xhttp extra is not validated or saved after switching transport`() {
+        val state = ServerEditorMapper.initialState(EConfigType.VMESS).copy(
+            values = mapOf(
+                ServerField.Remarks to "VMess",
+                ServerField.Address to "example.com",
+                ServerField.Port to "443",
+                ServerField.Password to "uuid",
+                ServerField.Network to NetworkType.WS.type,
+                ServerField.XhttpExtra to "{not json",
+            ),
+        )
+
+        assertTrue(ServerEditorMapper.validate(state).isEmpty())
+        val saved = ServerEditorMapper.toProfile(state, ProfileItem.create(EConfigType.VMESS))
+        assertNull(saved.xhttpExtra)
+        val switchedBack = ServerEditorMapper.networkChangeValues(state, NetworkType.XHTTP.type)
+        assertEquals("{not json", switchedBack[ServerField.XhttpExtra])
+    }
+
+    @Test
+    fun `mux fields appear for vless and vmess only when enabled`() {
+        val disabled = ServerEditorMapper.initialState(EConfigType.VLESS)
+        assertEquals("reject", disabled.value(ServerField.MuxXudpProxyUdp443))
+        assertTrue(ServerEditorDefinition.visibleFields(disabled).contains(ServerField.MuxEnabled))
+        assertFalse(ServerEditorDefinition.visibleFields(disabled).contains(ServerField.MuxMaxInnerConns))
+
+        val enabled = disabled.copy(
+            switches = disabled.switches + (ServerField.MuxEnabled to true),
+        )
+        val fields = ServerEditorDefinition.visibleFields(enabled)
+        assertTrue(fields.containsAll(
+            listOf(
+                ServerField.MuxEnabled,
+                ServerField.MuxMaxInnerConns,
+                ServerField.MuxMaxReuseTimes,
+                ServerField.MuxXudpMaxInnerConns,
+                ServerField.MuxXudpMaxReuseTimes,
+                ServerField.MuxXudpProxyUdp443,
+            )
+        ))
+        assertFalse(ServerEditorDefinition.visibleFields(ServerEditorMapper.initialState(EConfigType.TROJAN))
+            .contains(ServerField.MuxEnabled))
+    }
+
+    @Test
+    fun `mux udp443 dropdown shows localized labels and stores protocol values`() {
+        val type = EConfigType.VLESS
+        val values = emptyMap<ServerField, String>()
+
+        assertEquals(
+            R.array.mux_xudp_quic_entries,
+            ServerEditorMapper.optionsRes(ServerField.MuxXudpProxyUdp443, type, values),
+        )
+        assertEquals(
+            R.array.mux_xudp_quic_value,
+            ServerEditorMapper.optionValuesRes(ServerField.MuxXudpProxyUdp443),
+        )
+        assertNull(ServerEditorMapper.optionValuesRes(ServerField.Network))
+    }
+
+    @Test
+    fun `mux settings survive a round trip and stay off other protocols`() {
+        val item = ProfileItem.create(EConfigType.VLESS).copy(
+            remarks = "Mux node",
+            server = "example.com",
+            serverPort = "443",
+            password = "uuid",
+            muxEnabled = true,
+            muxMaxInnerConns = 16,
+            muxMaxReuseTimes = 64,
+            muxXudpMaxInnerConns = 32,
+            muxXudpMaxReuseTimes = 128,
+            muxXudpProxyUDP443 = "allow",
+        )
+
+        val restored = ServerEditorMapper.toProfile(
+            ServerEditorMapper.fromProfile(item),
+            ProfileItem.create(EConfigType.VLESS),
+        )
+
+        assertTrue(restored.muxEnabled == true)
+        assertEquals(16, restored.muxMaxInnerConns)
+        assertEquals(64, restored.muxMaxReuseTimes)
+        assertEquals(32, restored.muxXudpMaxInnerConns)
+        assertEquals(128, restored.muxXudpMaxReuseTimes)
+        assertEquals("allow", restored.muxXudpProxyUDP443)
+
+        val legacy = item.copy(muxXudpProxyUDP443 = null)
+        assertEquals(
+            "reject",
+            ServerEditorMapper.fromProfile(legacy).value(ServerField.MuxXudpProxyUdp443),
+        )
+
+        val trojan = item.copy(configType = EConfigType.TROJAN)
+        val restoredTrojan = ServerEditorMapper.toProfile(
+            ServerEditorMapper.fromProfile(trojan),
+            ProfileItem.create(EConfigType.TROJAN),
+        )
+        assertNull(restoredTrojan.muxEnabled)
+        assertNull(restoredTrojan.muxMaxInnerConns)
+    }
+
+    @Test
+    fun `fingerprint lookup result is discarded when the draft changes`() {
+        val state = ServerEditorMapper.initialState(EConfigType.VLESS).copy(
+            values = mapOf(
+                ServerField.Remarks to "TLS",
+                ServerField.Address to "example.com",
+                ServerField.Port to "443",
+                ServerField.Password to "uuid",
+                ServerField.Network to NetworkType.TCP.type,
+                ServerField.StreamSecurity to AppConfig.TLS,
+                ServerField.Sni to "example.com",
+                ServerField.PinnedCa256 to "",
+            ),
+        )
+        val request = ServerEditorMapper.toProfile(state, ProfileItem.create(EConfigType.VLESS))
+
+        assertTrue(ServerEditorMapper.matchesFingerprintRequest(state, request))
+        assertFalse(ServerEditorMapper.matchesFingerprintRequest(
+            state.copy(values = state.values + (ServerField.Sni to "other.example.com")),
+            request,
+        ))
+        assertFalse(ServerEditorMapper.matchesFingerprintRequest(
+            state.copy(values = state.values + (ServerField.PinnedCa256 to "manual-pin")),
+            request,
+        ))
+
+        val masque = ServerEditorMapper.initialState(EConfigType.MASQUE).copy(
+            values = ServerEditorMapper.initialState(EConfigType.MASQUE).values + mapOf(
+                ServerField.Remarks to "WARP",
+                ServerField.Address to "example.com",
+                ServerField.Port to "443",
+            ),
+        )
+        val masqueRequest = ServerEditorMapper.toProfile(masque, ProfileItem.create(EConfigType.MASQUE))
+        assertTrue(ServerEditorMapper.matchesFingerprintRequest(masque, masqueRequest))
+        assertFalse(ServerEditorMapper.matchesFingerprintRequest(
+            masque.copy(values = masque.values + (ServerField.Alpn to "h2")),
+            masqueRequest,
+        ))
+
+        val hysteria = ServerEditorMapper.initialState(EConfigType.HYSTERIA2).copy(
+            values = mapOf(
+                ServerField.Remarks to "HY2",
+                ServerField.Address to "example.com",
+                ServerField.Port to "443",
+            ),
+        )
+        val hysteriaRequest = ServerEditorMapper.toProfile(
+            hysteria,
+            ProfileItem.create(EConfigType.HYSTERIA2),
+        )
+        assertTrue(ServerEditorMapper.matchesFingerprintRequest(hysteria, hysteriaRequest))
     }
 
     @Test

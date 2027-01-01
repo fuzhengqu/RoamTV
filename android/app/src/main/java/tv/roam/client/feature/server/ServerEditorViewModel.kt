@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import tv.roam.client.R
 import tv.roam.client.dto.entities.ProfileItem
 import tv.roam.client.enums.EConfigType
+import tv.roam.client.handler.CertificateFingerprintManager
 import tv.roam.client.util.LogUtil
 import tv.roam.client.AppConfig
 
@@ -42,6 +43,7 @@ class ServerEditorViewModel(
 
             is ServerEditorAction.SetValue -> updateValue(action.field, action.value)
             is ServerEditorAction.SetSwitch -> updateSwitch(action.field, action.value)
+            ServerEditorAction.FetchCertSha256 -> fetchCertSha256()
             ServerEditorAction.Save -> save()
             ServerEditorAction.Delete -> delete()
             ServerEditorAction.ConsumeSaved -> _uiState.value =
@@ -52,6 +54,47 @@ class ServerEditorViewModel(
 
             ServerEditorAction.ConsumeGeneralError -> _uiState.value =
                 _uiState.value.copy(generalError = null)
+
+            ServerEditorAction.ConsumeInfoMessage -> _uiState.value =
+                _uiState.value.copy(infoMessage = null)
+        }
+    }
+
+    private fun fetchCertSha256() {
+        val current = _uiState.value
+        if (current.isFetchingCert || current.isLoading || current.isSaving) return
+        _uiState.value = current.copy(isFetchingCert = true, generalError = null, infoMessage = null)
+        viewModelScope.launch(Dispatchers.IO) {
+            var draftProfile: ProfileItem? = null
+            try {
+                draftProfile = ServerEditorMapper.toProfile(current, initialConfig)
+                val fingerprint = CertificateFingerprintManager.fetchForManualFill(draftProfile)
+                val latest = _uiState.value
+                if (!ServerEditorMapper.matchesFingerprintRequest(latest, draftProfile)) {
+                    return@launch
+                }
+                if (!fingerprint.isNullOrBlank()) {
+                    _uiState.value = latest.copy(
+                        values = latest.values + (ServerField.PinnedCa256 to fingerprint),
+                        infoMessage = R.string.toast_fetch_cert_sha256_success,
+                    )
+                } else {
+                    _uiState.value = latest.copy(
+                        generalError = R.string.toast_fetch_cert_sha256_failed,
+                    )
+                }
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to fetch server certificate SHA-256", e)
+                val latest = _uiState.value
+                val request = draftProfile
+                if (request != null && ServerEditorMapper.matchesFingerprintRequest(latest, request)) {
+                    _uiState.value = latest.copy(
+                        generalError = R.string.toast_fetch_cert_sha256_failed,
+                    )
+                }
+            } finally {
+                _uiState.value = _uiState.value.copy(isFetchingCert = false)
+            }
         }
     }
 

@@ -26,6 +26,8 @@ import tv.roam.client.dto.entities.ServerAffiliationInfo
 import tv.roam.client.dto.entities.SubscriptionCache
 import tv.roam.client.dto.entities.SubscriptionItem
 import tv.roam.client.dto.entities.WebDavConfig
+import tv.roam.client.enums.BalancerStrategyType
+import tv.roam.client.enums.EConfigType
 import tv.roam.client.util.JsonUtil
 import tv.roam.client.util.Utils
 import kotlinx.coroutines.flow.collectLatest
@@ -256,7 +258,11 @@ object MmkvManager {
         if (json.isNullOrBlank()) {
             return null
         }
-        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)
+        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)?.apply {
+            if (configType == EConfigType.POLICYGROUP) {
+                policyGroupType = BalancerStrategyType.normalizeStoredValue(policyGroupType)
+            }
+        }
     }
 
 
@@ -394,21 +400,24 @@ object MmkvManager {
             return
         }
 
-        // Get config to determine which subscription to update
-        val config = decodeServerConfig(guid)
-        val subId = getSubscriptionId(config?.subscriptionId)
+        withProfileIndexLock {
+            // Get config to determine which subscription to update
+            val config = decodeServerConfig(guid)
+            val subId = getSubscriptionId(config?.subscriptionId)
 
-        // Remove from appropriate server list
-        val serverList = decodeServerList(subId)
-        serverList.remove(guid)
-        encodeServerList(serverList, subId)
+            // Remove from appropriate server list
+            val serverList = decodeServerList(subId)
+            serverList.remove(guid)
+            encodeServerList(serverList, subId)
 
-        // Clean up storage
-        if (getSelectServer() == guid) {
-            mainStorage.remove(KEY_SELECTED_SERVER)
+            // Clean up storage
+            if (getSelectServer() == guid) {
+                mainStorage.remove(KEY_SELECTED_SERVER)
+            }
+            profileFullStorage.remove(guid)
+            serverAffStorage.remove(guid)
+            serverRawStorage.remove(guid)
         }
-        profileFullStorage.remove(guid)
-        serverAffStorage.remove(guid)
     }
 
     /**
@@ -417,20 +426,23 @@ object MmkvManager {
      * @param subscriptionId The subscription ID.
      */
     fun removeServerViaSubid(subscriptionId: String?) {
-        val subId = getSubscriptionId(subscriptionId)
-        val serverList = decodeServerList(subId)
+        withProfileIndexLock {
+            val subId = getSubscriptionId(subscriptionId)
+            val serverList = decodeServerList(subId)
 
-        // Remove all servers in the list
-        serverList.forEach { guid ->
-            if (getSelectServer() == guid) {
-                mainStorage.remove(KEY_SELECTED_SERVER)
+            // Remove all servers in the list
+            serverList.forEach { guid ->
+                if (getSelectServer() == guid) {
+                    mainStorage.remove(KEY_SELECTED_SERVER)
+                }
+                profileFullStorage.remove(guid)
+                serverAffStorage.remove(guid)
+                serverRawStorage.remove(guid)
             }
-            profileFullStorage.remove(guid)
-            serverAffStorage.remove(guid)
-        }
 
-        serverList.clear()
-        encodeServerList(serverList, subId)
+            serverList.clear()
+            encodeServerList(serverList, subId)
+        }
     }
 
     /**
@@ -441,20 +453,22 @@ object MmkvManager {
      */
     fun removeServers(guids: List<String>, subscriptionId: String) {
         if (guids.isEmpty()) return
-        val subId = getSubscriptionId(subscriptionId)
-        val serverList = decodeServerList(subId)
-        if (serverList.removeAll(guids)) {
-            encodeServerList(serverList, subId)
-        }
-
-        val selectedServer = getSelectServer()
-        guids.forEach { guid ->
-            if (selectedServer == guid) {
-                mainStorage.remove(KEY_SELECTED_SERVER)
+        withProfileIndexLock {
+            val subId = getSubscriptionId(subscriptionId)
+            val serverList = decodeServerList(subId)
+            if (serverList.removeAll(guids)) {
+                encodeServerList(serverList, subId)
             }
-            profileFullStorage.remove(guid)
-            serverAffStorage.remove(guid)
-            serverRawStorage.remove(guid)
+
+            val selectedServer = getSelectServer()
+            guids.forEach { guid ->
+                if (selectedServer == guid) {
+                    mainStorage.remove(KEY_SELECTED_SERVER)
+                }
+                profileFullStorage.remove(guid)
+                serverAffStorage.remove(guid)
+                serverRawStorage.remove(guid)
+            }
         }
     }
 
@@ -509,8 +523,9 @@ object MmkvManager {
      *
      * @return The number of server configurations removed.
      */
-    fun removeAllServer(): Int {
+    fun removeAllServer(): Int = withProfileIndexLock {
         val count = profileFullStorage.allKeys()?.count() ?: 0
+        mainStorage.remove(KEY_SELECTED_SERVER)
         profileFullStorage.clearAll()
         serverAffStorage.clearAll()
         serverRawStorage.clearAll()
@@ -518,7 +533,8 @@ object MmkvManager {
         decodeSubscriptions().forEach { sub ->
             encodeServerList(mutableListOf(), sub.guid)
         }
-        return count
+        encodeServerList(mutableListOf(), DEFAULT_SUBSCRIPTION_ID)
+        count
     }
 
     /**

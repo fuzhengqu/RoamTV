@@ -196,12 +196,12 @@
     <string name="title_pref_auto_sort_after_test">Sınaqdan sonra avtomatik çeşidlə</string>
     <string name="summary_pref_auto_sort_after_test">Sınaq nəticələri dəqiq olmaya bilər;</string>
 
-    <string name="title_mux_settings">Mux Tənzimləmələri</string>
-    <string name="title_pref_mux_enabled">Mux-ı aktivləşdir</string>
-    <string name="summary_pref_mux_enabled">Daha sürətlidir, lakin bağlantı qeyri-sabitliyinə səbəb ola bilər\nAşağıda TCP, UDP və QUIC idarəetməsini fərdiləşdirin</string>
-    <string name="title_pref_mux_concurrency">TCP bağlantıları (diapazon -1 ilə 1024 arası)</string>
-    <string name="title_pref_mux_xudp_concurrency">XUDP bağlantıları (diapazon -1 ilə 1024 arası)</string>
-    <string name="title_pref_mux_xudp_quic">Mux tunelində QUIC idarə edilməsi</string>
+    <string name="server_lab_mux_enabled">Mux-ı aktivləşdir</string>
+    <string name="server_lab_mux_max_inner_conns">Maksimum daxili TCP bağlantısı</string>
+    <string name="server_lab_mux_max_reuse_times">Maksimum TCP təkrar istifadə sayı</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Maksimum daxili XUDP bağlantısı</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Maksimum XUDP təkrar istifadə sayı</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Mux tunelində UDP/443 idarə edilməsi</string>
     <string-array name="mux_xudp_quic_entries">
         <item>rədd et</item>
         <item>icazə ver</item>
@@ -645,6 +645,8 @@
     <string name="tv_import_text_hint">Abunə URL-i və ya konfiqurasiya mətnini yapışdırın.</string>
     <string name="tv_import_empty">İdxal ediləcək heç nə yoxdur.</string>
     <string name="tv_import_read_error">Seçilmiş faylı oxumaq mümkün olmadı.</string>
+    <string name="tv_external_import_title">Konfiqurasiya idxal edilsin?</string>
+    <string name="tv_external_import_message">Xarici tətbiq bu konfiqurasiyanı göndərdi:\n%1$s\n\nİdxaldan əvvəl onu yoxlayın.</string>
     <string name="tv_pairing_title">Telefonla cütləşdirin</string>
     <string name="tv_pairing_scan">Telefon kamerası ilə skan edin və bir və ya bir neçə konfiqurasiya göndərin.</string>
     <string name="tv_pairing_address">TV ünvanı: %1$s</string>

@@ -55,7 +55,13 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     internal val uiState: StateFlow<BackupUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch(Dispatchers.IO) { cleanupSharedBackups() }
         onAction(BackupAction.Load)
+    }
+
+    override fun onCleared() {
+        cleanupSharedBackups()
+        super.onCleared()
     }
 
     internal fun onAction(action: BackupAction) {
@@ -183,7 +189,8 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
         if (_uiState.value.isBusy) return
         _uiState.value = _uiState.value.copy(isBusy = true)
         viewModelScope.launch(Dispatchers.IO) {
-            val result = backupConfigurationToCache()
+            cleanupSharedBackups()
+            val result = backupConfigurationToCache(File(app.cacheDir, SHARE_BACKUP_DIR))
             _uiState.value = _uiState.value.copy(
                 isBusy = false,
                 shareFilePath = if (result.first) result.second else null,
@@ -289,28 +296,49 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    private fun backupConfigurationToCache(): Pair<Boolean, String> {
+    private fun backupConfigurationToCache(targetDir: File = app.cacheDir): Pair<Boolean, String> {
+        if (!targetDir.exists()) targetDir.mkdirs()
         val appName = getString(R.string.app_name)
         val dateFormatted = SimpleDateFormat(
             "yyyy-MM-dd-HH-mm-ss",
             Locale.getDefault()
         ).format(System.currentTimeMillis())
         val folderName = "${appName}_$dateFormatted"
-        val backupDir = app.cacheDir.absolutePath + "/$folderName"
-        val outputZipFilePath = "${app.cacheDir.absolutePath}/$folderName.zip"
+        val backupDir = File(targetDir, folderName)
+        val outputZipFilePath = File(targetDir, "$folderName.zip").absolutePath
 
-        val count = MMKV.backupAllToDirectory(backupDir)
+        val count = MMKV.backupAllToDirectory(backupDir.absolutePath)
         if (count <= 0) {
+            backupDir.deleteRecursively()
             return Pair(false, "")
         }
 
-        return if (ZipUtil.zipFromFolder(backupDir, outputZipFilePath)) {
-            File(backupDir).deleteRecursively()
+        return if (ZipUtil.zipFromFolder(backupDir.absolutePath, outputZipFilePath)) {
+            backupDir.deleteRecursively()
             Pair(true, outputZipFilePath)
         } else {
-            File(backupDir).deleteRecursively()
+            backupDir.deleteRecursively()
             Pair(false, "")
         }
+    }
+
+    private fun cleanupSharedBackups() {
+        runCatching {
+            val shareDir = File(app.cacheDir, SHARE_BACKUP_DIR)
+            if (shareDir.exists()) {
+                shareDir.deleteRecursively()
+            }
+            val appNamePrefix = "${getString(R.string.app_name)}_"
+            app.cacheDir.listFiles()?.forEach { file ->
+                if (file.isFile && file.name.startsWith(appNamePrefix) && file.name.endsWith(".zip")) {
+                    file.delete()
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val SHARE_BACKUP_DIR = "share"
     }
 
     private suspend fun performRestore(zipFile: File): Boolean {

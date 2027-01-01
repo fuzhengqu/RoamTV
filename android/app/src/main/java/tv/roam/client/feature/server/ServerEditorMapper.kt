@@ -29,6 +29,11 @@ object ServerEditorMapper {
             values[ServerField.Network] = NetworkType.TCP.type
             values[ServerField.HeaderType] = "none"
             values[ServerField.XdriveService] = AppConfig.XDRIVE_SERVICE_GOOGLE_DRIVE
+            values[ServerField.MuxMaxInnerConns] = AppConfig.DEFAULT_MUX_MAX_INNER_CONNS
+            values[ServerField.MuxMaxReuseTimes] = ""
+            values[ServerField.MuxXudpMaxInnerConns] = AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS
+            values[ServerField.MuxXudpMaxReuseTimes] = ""
+            values[ServerField.MuxXudpProxyUdp443] = "reject"
             values[ServerField.StreamSecurity] = when (type) {
                 EConfigType.TROJAN -> AppConfig.TLS
                 EConfigType.HYSTERIA2 -> AppConfig.TLS
@@ -55,7 +60,10 @@ object ServerEditorMapper {
         return ServerEditorState(
             configType = type,
             values = values,
-            switches = mapOf(ServerField.AllowInsecure to false),
+            switches = mapOf(
+                ServerField.AllowInsecure to false,
+                ServerField.MuxEnabled to false,
+            ),
             isLoading = false,
         )
     }
@@ -71,6 +79,15 @@ object ServerEditorMapper {
         values[ServerField.Encryption] = item.method.orEmpty()
         values[ServerField.Flow] = item.flow.orEmpty()
         values[ServerField.Username] = item.username.orEmpty()
+        values[ServerField.MuxMaxInnerConns] =
+            item.muxMaxInnerConns?.toString() ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS
+        values[ServerField.MuxMaxReuseTimes] = item.muxMaxReuseTimes?.toString().orEmpty()
+        values[ServerField.MuxXudpMaxInnerConns] =
+            item.muxXudpMaxInnerConns?.toString() ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS
+        values[ServerField.MuxXudpMaxReuseTimes] = item.muxXudpMaxReuseTimes?.toString().orEmpty()
+        values[ServerField.MuxXudpProxyUdp443] = item.muxXudpProxyUDP443
+            ?.takeIf { it == "reject" || it == "allow" || it == "skip" }
+            ?: "reject"
         values[ServerField.SecretKey] = item.secretKey.orEmpty()
         values[ServerField.PublicKey] = item.publicKey.orEmpty()
         values[ServerField.PreSharedKey] = item.preSharedKey.orEmpty()
@@ -126,7 +143,10 @@ object ServerEditorMapper {
             guid = "",
             configType = type,
             values = values,
-            switches = mapOf(ServerField.AllowInsecure to (item.insecure == true)),
+            switches = mapOf(
+                ServerField.AllowInsecure to (item.insecure == true),
+                ServerField.MuxEnabled to (item.muxEnabled == true),
+            ),
             isLoading = false,
         )
     }
@@ -161,6 +181,22 @@ object ServerEditorMapper {
             },
             flow = if (isVless) state.value(ServerField.Flow) else null,
             username = if (isSocksOrHttp) state.value(ServerField.Username) else null,
+            muxEnabled = if (isVmess || isVless) state.isOn(ServerField.MuxEnabled) else null,
+            muxMaxInnerConns = if (isVmess || isVless) {
+                state.value(ServerField.MuxMaxInnerConns).trim().toIntOrNull()
+            } else null,
+            muxMaxReuseTimes = if (isVmess || isVless) {
+                state.value(ServerField.MuxMaxReuseTimes).trim().toIntOrNull()
+            } else null,
+            muxXudpMaxInnerConns = if (isVmess || isVless) {
+                state.value(ServerField.MuxXudpMaxInnerConns).trim().toIntOrNull()
+            } else null,
+            muxXudpMaxReuseTimes = if (isVmess || isVless) {
+                state.value(ServerField.MuxXudpMaxReuseTimes).trim().toIntOrNull()
+            } else null,
+            muxXudpProxyUDP443 = if (isVmess || isVless) {
+                state.value(ServerField.MuxXudpProxyUdp443).nullIfBlank()
+            } else null,
             secretKey = if (isWireguard || isMasque) state.value(ServerField.SecretKey) else null,
             publicKey = when {
                 isWireguard || isMasque -> state.value(ServerField.PublicKey)
@@ -189,7 +225,11 @@ object ServerEditorMapper {
             authority = state.value(ServerField.Authority).nullIfBlank(),
             host = state.value(ServerField.Host),
             path = state.value(ServerField.Path),
-            xhttpExtra = state.value(ServerField.XhttpExtra).nullIfBlank(),
+            xhttpExtra = if (state.value(ServerField.Network) == NetworkType.XHTTP.type) {
+                state.value(ServerField.XhttpExtra).nullIfBlank()
+            } else {
+                null
+            },
             xdriveService = if (state.value(ServerField.Network) == NetworkType.XDRIVE.type) {
                 state.value(ServerField.XdriveService).ifBlank { AppConfig.XDRIVE_SERVICE_GOOGLE_DRIVE }
             } else {
@@ -302,7 +342,8 @@ object ServerEditorMapper {
         ) {
             errors[ServerField.StreamSecurity] = R.string.tv_editor_error_required
         }
-        if (state.value(ServerField.XhttpExtra).isNotBlank() &&
+        if (state.value(ServerField.Network) == NetworkType.XHTTP.type &&
+            state.value(ServerField.XhttpExtra).isNotBlank() &&
             !isJsonObject(state.value(ServerField.XhttpExtra))
         ) {
             errors[ServerField.XhttpExtra] = R.string.tv_editor_error_json
@@ -411,6 +452,35 @@ object ServerEditorMapper {
         ServerField.Alpn ->
             if (type == EConfigType.MASQUE) R.array.masque_alpn else R.array.streamsecurity_alpn
         ServerField.Flow -> R.array.flows
+        ServerField.MuxXudpProxyUdp443 -> R.array.mux_xudp_quic_entries
         else -> null
+    }
+
+    /** Stored option values when a dropdown's display labels are localized. */
+    @ArrayRes
+    fun optionValuesRes(field: ServerField): Int? = when (field) {
+        ServerField.MuxXudpProxyUdp443 -> R.array.mux_xudp_quic_value
+        else -> null
+    }
+
+    /** True when the draft still matches the profile that started a certificate lookup. */
+    fun matchesFingerprintRequest(state: ServerEditorState, request: ProfileItem): Boolean {
+        val security = when {
+            state.configType == EConfigType.MASQUE -> AppConfig.TLS
+            state.configType == EConfigType.HYSTERIA2 &&
+                state.value(ServerField.StreamSecurity).isBlank() -> AppConfig.TLS
+            else -> state.value(ServerField.StreamSecurity)
+        }
+        val alpn = if (state.configType == EConfigType.MASQUE) {
+            state.value(ServerField.Alpn).ifBlank { "h3" }
+        } else {
+            state.value(ServerField.Alpn)
+        }
+        return state.value(ServerField.Address) == request.server &&
+            state.value(ServerField.Port) == request.serverPort &&
+            state.value(ServerField.Sni) == request.sni &&
+            security == request.security &&
+            state.value(ServerField.PinnedCa256) == request.pinnedCA256 &&
+            (state.configType != EConfigType.MASQUE || alpn == request.alpn)
     }
 }

@@ -12,9 +12,9 @@ baseline, the feature-porting policy, and the recurring review procedure.
 | Stable baseline | `2.3.15` |
 | Baseline commit | `57907cf354d9769200ed4717b4430d605abe0952` |
 | Baseline date | 2026-11-01 |
-| Last reviewed | 2026-12-18 |
-| Reviewed pre-release | `2.4.7` (2026-12-18); `2.4.6` (2026-12-13) |
-| Xray core in RoamTV | `26.11.9` (AndroidLibXrayLite `v26.12.11`) |
+| Last reviewed | 2026-12-28 |
+| Reviewed pre-release | `2.4.9` (2026-12-25); `2.4.8` (2026-12-23) |
+| Xray core in RoamTV | `26.12.22` (AndroidLibXrayLite `v26.12.22`) |
 
 RoamTV is not a general-purpose phone client. The TV screens, navigation,
 focus model and layout are the frozen v1.14 baseline. Upstream UI refactors are
@@ -49,7 +49,7 @@ known gap.
 |---|---|---|---|
 | Transport | xdrive | Ported (v1.18) | Service, remote folder, secrets, extra JSON; Mux forced; VLESS flow dropped; no xdrive share-link parameters |
 | Protocol | MASQUE (+WARP) | Ported (v1.17) | `masque://`, WARP keys, local address, remote DNS, headers, ALPN h2/h3 |
-| Protocol | Xray 26.11.9 MASQUE transport | Present | AndroidLibXrayLite `v26.12.11` |
+| Protocol | MASQUE transport | Present | Added with Xray 26.11.9; current core is 26.12.22 |
 | Protocol | VLESS, VMess, Shadowsocks, Trojan, WireGuard, SOCKS, HTTP | Present | Existing core and editor |
 | Protocol | Hysteria2/TUIC | Pending upstream core | Editor/share parsing only; no Hysteria2/TUIC outbound in Xray |
 | Import | Custom outbound JSON | Ported (v1.17) | `CUSTOM_OUTBOUND`, raw outbound injected by the config builder |
@@ -86,12 +86,76 @@ known gap.
 | Server | Transport change and editor restore | Fixed (post-v1.19) | Incompatible TCP/KCP headers are reset on transport change; hidden fields and numeric text survive editor restore |
 | Subscription | Auto-remove invalid and auto-sort after test | Ported (post-v1.19) | Existing test pipeline; switches exposed in Settings without changing the TV layout |
 | Native | AndroidLibXrayLite `v26.12.11` core fixes | Ported (post-v1.19) | HTTP probe timeout and active probe cancellation on core stop; Xray core remains 26.11.9 |
+| Import | Policy-group load-balancing strategy on v2rayN import | Ported (post-v1.21) | Upstream 2.4.8 (#6648): policy groups store numeric strategy values while other profiles keep Xray names; stored legacy values are normalized on read; v2rayN `MultipleLoad` 2/3/4 map to RANDOM/ROUND_ROBIN/LEAST_LOAD |
+| Fix | Inactive XHTTP extra on save | Ported (post-v1.21) | Upstream 2.4.8 (#6650): `xhttpExtra` is validated and saved only when the selected network is XHTTP; switching transport keeps the draft but does not persist the hidden value |
+| Security | Stale certificate lookup guard | Ported (post-v1.21) | Upstream 2.4.8 (#6651): a certificate response is discarded when address, port, SNI, security, pin or MASQUE ALPN changed while fetching; the TV editor exposes the existing fetch action and reports success/failure |
+| Assets | Geo asset 404 fallback | Ported (post-v1.21) | Upstream 2.4.8 (#6658): `HttpUtil.downloadToFile` distinguishes 404 from other failures; built-in Geo files retry lazily from the previous non-prerelease GitHub release |
+| Import | Base64 decode compatibility | Ported (post-v1.21) | Upstream 2.4.8: `Base64Util` uses `kotlin.io.encoding.Base64`, accepts optional padding, strips BOM/whitespace and tries standard then URL-safe Base64; parsers migrated with tests |
+| Native | AndroidLibXrayLite `v26.12.22` and Xray core 26.12.22 | Ported (post-v1.21) | Upstream 2.4.8: submodule and `libv2ray.aar` on `v26.12.22` (Xray core 26.12.22, quic-go/Go dependencies, app/stats access and console log handler initialization) |
+| Transport | Per-profile Mux settings | Ported (post-v1.21) | Upstream 2.4.9 (#6534): global Mux settings/preferences removed; VLESS/VMess profiles carry Mux fields, v2rayN `MuxExtraObj.Xray` imports them, outbound writes `settings.multiplex` (maxInnerConns, xudpMaxInnerConns, reuse limits, xudpProxyUDP443); xdrive still forces Mux; TV editor exposes the fields |
+| Import | v2rayN import destination subscription | Ported (post-v1.21) | Upstream 2.4.9 (#6676): `V2rayNFmt` assigns `subscriptionId = subId`; regression test covers imported profiles joining the destination subscription |
+| Routing | Built-in block outbound on freedom firewall | Ported (post-v1.21) | Upstream 2.4.9 (#6683): both config templates use `freedom` with `firewall` action `block` and reply type `http`; DTO carries the firewall rule |
+| UI | Upstream TV outbound editor, Mux resource keys and Azerbaijani translation | Not applicable | Upstream 2.4.8-2.4.9 TV editor Batch 8 (#6653), Mux copy keys and Azerbaijani translation are UI/copy-only; RoamTV keeps the v1.14 baseline and its own editor |
 | UI | Monet dynamic colour | Ported (v1.17) | Settings switch; Android 12+ system palette; default brand palette otherwise |
 | UI | Phone Compose migration, TV main/settings screens, pill tabs, snackbars | Not applicable | Frozen TV baseline |
 | Phone | Camera QR scan, widgets, phone-only navigation | Not applicable | TV has no camera and uses the phone pairing flow |
 
 ## Review log
 
+- 2027-01-01: verified v1.22 on a physical Sony BRAVIA 4K VH2 (Android 12 /
+  API 31, `armeabi-v7a`) upgraded in place from v1.21 with the release-signed
+  `armeabi-v7a` APK. About showed `v1.22 (Lib v40, Xray-core v26.12.22)`;
+  VPN Connect created `tun0` and Disconnect stopped the core, destroyed
+  `CoreVpnService` and removed `tun0`; per-profile Mux fields appeared and
+  persisted across force-stop before being restored to off; external import
+  showed a redacted preview, ignored an invalid `roamtv://` host and opened
+  valid links; API 31 pairing opened directly and its HTTP server stopped on
+  cancel; Geo asset download succeeded via direct fallback. No
+  `tv.roam.client` crash entries were recorded. QR scanning with a real phone
+  and root mode (the production TV has no `su`) remain not run.
+- 2026-12-31: completed the v1.22 emulator verification and fixes. On an
+  API 37 x86_64 release-signed build upgraded in place from v1.21, verified
+  About `v1.22 (Lib v40, Xray-core v26.12.22)`, per-profile Mux display and
+  persistence across restart, no global Mux settings, external-import
+  redacted confirmation and invalid-host rejection, subscription UpdateAll
+  with empty headers refreshing Home without a restart, TLS certificate
+  fingerprint matching the local test server, API 37 local-network permission
+  prompt, per-app toggles and VPN Connect/Disconnect removing `tun0` and
+  destroying `CoreVpnService`. Fixed the two emulator-discovered defects:
+  empty/null request headers in `JsonUtil.parseHeadersToMap` and missing
+  Home/group refresh after `SubscriptionRepository.updateAll` / `updateOne`.
+  Also fixed Disconnect not tearing down a bound `VpnService` by letting
+  `ManagedServiceLifecycle.requestStop()` release resources without waiting
+  for `onDestroy`, with JUnit coverage. 60 JVM suites / 306 tests pass;
+  `:app:lintPlaystoreDebug`, `:app:assemblePlaystoreRelease` and
+  `git diff --check` pass. On the release emulator, Geo download and QR
+  pairing were not completed end to end (GitHub unreachable / NAT address
+  without Wi-Fi or Ethernet); Geo download was subsequently verified on the
+  physical TV above.
+- 2026-12-29: ported the approved `2.4.8`/`2.4.9` items: policy-group
+  strategy import (#6648), inactive XHTTP extra save (#6650), stale certificate
+  lookup guard (#6651), Geo asset 404 fallback (#6658), Base64 compatibility,
+  per-profile Mux (#6534), v2rayN destination subscription (#6676),
+  freedom/firewall block rule (#6683) and AndroidLibXrayLite `v26.12.22` /
+  Xray core 26.12.22. JVM tests cover the parsers, builders, editor mapper,
+  settings state and asset fallback. `:app:testPlaystoreDebugUnitTest`,
+  `:app:lintPlaystoreDebug` and `:app:assemblePlaystoreDebug` pass. An
+  x86_64 API 37 emulator smoke test confirmed the localized Mux fields and
+  persistence across restart, the certificate-fetch button in TLS settings,
+  no global Mux settings and Xray-core `26.12.22` in About. No app version
+  bump or release was made; physical TV testing remains deferred at the
+  user's request.
+- 2026-12-28: reviewed pre-releases `2.4.9` (2026-12-25) and `2.4.8`
+  (2026-12-23), covering 20 commits after `2.4.7` (`c149b06`..`49a17b3`);
+  the stable baseline remains `2.3.15`. Nine items are pending approval:
+  v2rayN policy-group strategy import (#6648), inactive XHTTP extra save
+  (#6650), stale certificate lookup guard (#6651), Geo asset 404 fallback
+  (#6658), Base64 decode compatibility, per-profile Mux (#6534), v2rayN
+  destination subscription (#6676, already present in the working tree),
+  blackhole-to-freedom firewall rule (#6683) and AndroidLibXrayLite
+  `v26.12.22` / Xray core 26.12.22. Not ported: upstream TV editor (#6653),
+  copy/translation-only changes, repo housekeeping and four dependency bumps.
+  No app code or UI was changed for this review.
 - 2026-12-18: reviewed pre-releases `2.4.6` (2026-12-13) and `2.4.7`
   (2026-12-18), covering 50 commits after `2.4.5`. Applied 21 code fixes and
   6 build/native updates; 2 items were already present, 1 optional test-only

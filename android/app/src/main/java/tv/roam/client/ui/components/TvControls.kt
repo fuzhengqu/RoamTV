@@ -3,8 +3,10 @@ package tv.roam.client.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
@@ -20,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +40,7 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import tv.roam.client.enums.EConfigType
 import tv.roam.client.ui.theme.TvColors
 
 @Composable
@@ -55,11 +59,19 @@ fun TvRailItem(
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = ClickableSurfaceDefaults.border(
+            border = if (selected) {
+                Border(
+                    border = BorderStroke(1.dp, TvColors.Teal.copy(alpha = 0.35f)),
+                    shape = RoundedCornerShape(12.dp),
+                )
+            } else {
+                Border.None
+            },
             focusedBorder = Border(
                 border = BorderStroke(2.dp, TvColors.Teal),
                 inset = 2.dp,
                 shape = RoundedCornerShape(12.dp),
-            )
+            ),
         ),
         glow = ClickableSurfaceDefaults.glow(Glow.None, Glow.None, Glow.None),
         colors = ClickableSurfaceDefaults.colors(
@@ -79,7 +91,7 @@ fun TvRailItem(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
             )
             Text(
                 text = label,
@@ -129,7 +141,7 @@ fun TvPrimaryButton(
                 .then(if (centerContent) Modifier.fillMaxWidth() else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = text, style = MaterialTheme.typography.titleSmall)
+            Text(text = text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -149,7 +161,7 @@ fun TvSecondaryButton(
         scale = OutlinedButtonDefaults.scale(focusedScale = 1f),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
         colors = OutlinedButtonDefaults.colors(
-            containerColor = Color.Transparent,
+            containerColor = TvColors.SurfaceVariant.copy(alpha = 0.55f),
             contentColor = TvColors.Text,
             focusedContainerColor = TvColors.Teal,
             focusedContentColor = TvColors.Deep,
@@ -159,8 +171,8 @@ fun TvSecondaryButton(
             disabledContentColor = TvColors.TextMuted,
         ),
         border = OutlinedButtonDefaults.border(
-            border = Border(BorderStroke(1.dp, TvColors.TextMuted), inset = 0.dp, shape = RoundedCornerShape(50)),
-            focusedBorder = Border(BorderStroke(2.dp, TvColors.Teal), inset = 2.dp, shape = RoundedCornerShape(50)),
+            border = Border(BorderStroke(1.dp, TvColors.Border), inset = 0.dp, shape = RoundedCornerShape(50)),
+            focusedBorder = Border(BorderStroke(2.dp, TvColors.Text), inset = 2.dp, shape = RoundedCornerShape(50)),
             pressedBorder = Border(BorderStroke(1.dp, TvColors.TealDim), inset = 0.dp, shape = RoundedCornerShape(50)),
             disabledBorder = Border(BorderStroke(1.dp, TvColors.SurfaceVariant), inset = 0.dp, shape = RoundedCornerShape(50)),
         ),
@@ -172,7 +184,7 @@ fun TvSecondaryButton(
                 .then(if (centerContent) Modifier.fillMaxWidth() else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = text, style = MaterialTheme.typography.titleSmall)
+            Text(text = text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -191,9 +203,9 @@ fun TvCompactButton(
         modifier = modifier.height(42.dp),
         enabled = enabled,
         scale = OutlinedButtonDefaults.scale(focusedScale = 1f),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
         colors = OutlinedButtonDefaults.colors(
-            containerColor = Color.Transparent,
+            containerColor = TvColors.SurfaceVariant.copy(alpha = 0.55f),
             contentColor = TvColors.Text,
             focusedContainerColor = TvColors.Teal,
             focusedContentColor = TvColors.Deep,
@@ -203,8 +215,8 @@ fun TvCompactButton(
             disabledContentColor = TvColors.TextMuted,
         ),
         border = OutlinedButtonDefaults.border(
-            border = Border(BorderStroke(1.dp, TvColors.TextMuted), inset = 0.dp, shape = RoundedCornerShape(50)),
-            focusedBorder = Border(BorderStroke(2.dp, TvColors.Teal), inset = 2.dp, shape = RoundedCornerShape(50)),
+            border = Border(BorderStroke(1.dp, TvColors.Border), inset = 0.dp, shape = RoundedCornerShape(50)),
+            focusedBorder = Border(BorderStroke(2.dp, TvColors.Text), inset = 2.dp, shape = RoundedCornerShape(50)),
             pressedBorder = Border(BorderStroke(1.dp, TvColors.TealDim), inset = 0.dp, shape = RoundedCornerShape(50)),
             disabledBorder = Border(BorderStroke(1.dp, TvColors.SurfaceVariant), inset = 0.dp, shape = RoundedCornerShape(50)),
         ),
@@ -237,7 +249,7 @@ fun TvIconAction(
         onClick = onClick,
         modifier = modifier,
         colors = IconButtonDefaults.colors(
-            containerColor = Color.Transparent,
+            containerColor = TvColors.SurfaceVariant.copy(alpha = 0.45f),
             contentColor = TvColors.Text,
             focusedContainerColor = TvColors.Teal,
             focusedContentColor = TvColors.Deep,
@@ -261,20 +273,27 @@ fun TvSettingsRow(
     @DrawableRes iconRes: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    valueColor: Color = TvColors.TextMuted,
 ) {
+    val shape = RoundedCornerShape(14.dp)
     Surface(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp),
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(14.dp)),
+            .heightIn(min = 64.dp),
+        shape = ClickableSurfaceDefaults.shape(shape = shape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = ClickableSurfaceDefaults.border(
+            border = Border(
+                border = BorderStroke(1.dp, TvColors.Border.copy(alpha = 0.7f)),
+                shape = shape,
+            ),
             focusedBorder = Border(
                 border = BorderStroke(2.dp, TvColors.Teal),
                 inset = 2.dp,
-                shape = RoundedCornerShape(14.dp),
-            )
+                shape = shape,
+            ),
         ),
         glow = ClickableSurfaceDefaults.glow(Glow.None, Glow.None, Glow.None),
         colors = ClickableSurfaceDefaults.colors(
@@ -286,31 +305,115 @@ fun TvSettingsRow(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
                 tint = TvColors.Teal,
             )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleSmall,
-                color = TvColors.Text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Column(
                 modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.labelLarge,
-                color = TvColors.TextMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TvColors.Text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TvColors.TextMuted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (value.isNotEmpty()) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = valueColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun TvProtocolBadge(
+    configType: EConfigType,
+    modifier: Modifier = Modifier,
+) {
+    val (label, tint) = when (configType) {
+        EConfigType.VLESS -> "VLESS" to TvColors.Teal
+        EConfigType.VMESS -> "VMESS" to TvColors.Teal
+        EConfigType.TROJAN -> "TROJAN" to TvColors.Amber
+        EConfigType.SHADOWSOCKS -> "SS" to TvColors.Amber
+        EConfigType.HYSTERIA2, EConfigType.HYSTERIA -> "HY2" to Color(0xFFB794F4)
+        EConfigType.MASQUE -> "MASQUE" to Color(0xFF7DD3FC)
+        EConfigType.WIREGUARD -> "WG" to TvColors.Success
+        EConfigType.POLICYGROUP -> "GROUP" to TvColors.Success
+        EConfigType.PROXYCHAIN -> "CHAIN" to Color(0xFF7DD3FC)
+        EConfigType.CUSTOM, EConfigType.CUSTOM_OUTBOUND -> "JSON" to TvColors.TextMuted
+        EConfigType.SOCKS -> "SOCKS" to TvColors.TextMuted
+        EConfigType.HTTP -> "HTTP" to TvColors.TextMuted
+        else -> configType.name to TvColors.TextMuted
+    }
+    val shape = RoundedCornerShape(7.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(tint.copy(alpha = 0.16f))
+            .border(1.dp, tint.copy(alpha = 0.42f), shape)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = tint,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+fun TvTrafficBar(
+    fraction: Float,
+    warning: Boolean,
+    expired: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val fillColor = when {
+        expired -> TvColors.Error
+        warning -> TvColors.Amber
+        else -> TvColors.Teal
+    }
+    val clamped = fraction.coerceIn(0f, 1f)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(TvColors.SurfaceVariant),
+    ) {
+        if (clamped > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(clamped)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(fillColor),
             )
         }
     }
@@ -351,15 +454,20 @@ fun TvChip(
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(50)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = ClickableSurfaceDefaults.border(
+            border = if (selected) {
+                Border.None
+            } else {
+                Border(BorderStroke(1.dp, TvColors.Border), shape = RoundedCornerShape(50))
+            },
             focusedBorder = Border(
-                border = BorderStroke(2.dp, TvColors.Teal),
+                border = BorderStroke(2.dp, if (selected) TvColors.Text else TvColors.Teal),
                 inset = 2.dp,
                 shape = RoundedCornerShape(50),
-            )
+            ),
         ),
         glow = ClickableSurfaceDefaults.glow(Glow.None, Glow.None, Glow.None),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) TvColors.Teal else TvColors.SurfaceVariant,
+            containerColor = if (selected) TvColors.Teal else TvColors.SurfaceVariant.copy(alpha = 0.7f),
             contentColor = if (selected) TvColors.Deep else TvColors.Text,
             focusedContainerColor = if (selected) TvColors.Teal else TvColors.SurfaceFocused,
             focusedContentColor = if (selected) TvColors.Deep else TvColors.Text,

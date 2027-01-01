@@ -132,9 +132,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * One Activity receives text shares and roamtv:// links. The import parser
-     * validates the payload; the intent is cleared so a configuration is not
-     * imported twice after a configuration change.
+     * One Activity receives text shares and roamtv:// links. External payloads
+     * are routed to an explicit confirmation prompt rather than imported
+     * silently; the intent is cleared so a configuration is not prompted twice
+     * after a configuration change.
      */
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
@@ -145,7 +146,10 @@ class MainActivity : AppCompatActivity() {
 
             Intent.ACTION_VIEW -> {
                 val data = intent.data
-                if (data?.scheme == "roamtv") {
+                val host = data?.host.orEmpty()
+                if (data?.scheme == "roamtv" &&
+                    (host.isEmpty() || host == "install-config" || host == "install-sub")
+                ) {
                     data.getQueryParameter("url") ?: data.getQueryParameter("config")
                 } else {
                     null
@@ -154,10 +158,14 @@ class MainActivity : AppCompatActivity() {
 
             else -> null
         }
-        if (text.isNullOrBlank()) return
-        mainViewModel.onAction(MainAction.ImportBatchConfig(text))
         intent.removeExtra(Intent.EXTRA_TEXT)
         intent.data = null
+        if (text.isNullOrBlank() || text.length > MAX_EXTERNAL_IMPORT_LENGTH) return
+        mainViewModel.onAction(MainAction.RequestExternalImport(text))
+    }
+
+    private companion object {
+        const val MAX_EXTERNAL_IMPORT_LENGTH = 1_000_000
     }
 
     /**

@@ -21,6 +21,7 @@ import tv.roam.client.handler.MmkvManager
 import tv.roam.client.handler.SettingsChangeManager
 import tv.roam.client.mvvm.BaseViewModel
 import tv.roam.client.root.RootManager
+import tv.roam.client.util.LogUtil
 
 internal enum class SettingSwitch(val key: String, val default: Boolean) {
     SpeedEnabled(AppConfig.PREF_SPEED_ENABLED, false),
@@ -38,7 +39,6 @@ internal enum class SettingSwitch(val key: String, val default: Boolean) {
     ProxySharing(AppConfig.PREF_PROXY_SHARING, false),
     DynamicSocksPort(AppConfig.PREF_DYNAMIC_SOCKS_PORT, false),
     SocksUdp(AppConfig.PREF_SOCKS_ENABLE_UDP, AppConfig.DEFAULT_SOCKS_ENABLE_UDP),
-    MuxEnabled(AppConfig.PREF_MUX_ENABLED, false),
     FragmentEnabled(AppConfig.PREF_FRAGMENT_ENABLED, false),
     StartOnBoot(AppConfig.PREF_IS_BOOTED, false),
     RootMode(AppConfig.PREF_ROOT_MODE_ENABLE, false),
@@ -67,8 +67,6 @@ internal enum class SettingField(
     RemoteDns(AppConfig.PREF_REMOTE_DNS, AppConfig.DNS_PROXY, fromPhone = true),
     DomesticDns(AppConfig.PREF_DOMESTIC_DNS, AppConfig.DNS_DIRECT, fromPhone = true),
     DnsHosts(AppConfig.PREF_DNS_HOSTS, "", multiline = true, fromPhone = true),
-    MuxConcurrency(AppConfig.PREF_MUX_CONCURRENCY, "8", numberOnly = true),
-    MuxXudpConcurrency(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY, numberOnly = true),
     FragmentLength(AppConfig.PREF_FRAGMENT_LENGTH, "50-100"),
     FragmentInterval(AppConfig.PREF_FRAGMENT_INTERVAL, "10-20"),
     FragmentMaxSplit(AppConfig.PREF_FRAGMENT_MAXSPLIT, "10", numberOnly = true),
@@ -116,12 +114,6 @@ internal enum class SettingDropdown(
         AppConfig.DEFAULT_OUTBOUND_DOMAIN_RESOLVE_METHOD,
         R.array.outbound_domain_resolve_method,
         R.array.outbound_domain_resolve_method_value,
-    ),
-    MuxXudpQuic(
-        AppConfig.PREF_MUX_XUDP_QUIC,
-        "reject",
-        R.array.mux_xudp_quic_entries,
-        R.array.mux_xudp_quic_value,
     ),
     FragmentPackets(
         AppConfig.PREF_FRAGMENT_PACKETS,
@@ -175,10 +167,6 @@ internal val SettingsUiState.hevTunnelEnabled: Boolean
 
 internal val SettingsUiState.effectiveLocalProxy: Boolean
     get() = isOn(SettingSwitch.EnableLocalProxy) || hevTunnelEnabled
-
-internal val SettingsUiState.muxXudpConcurrency: Int
-    get() = fieldValue(SettingField.MuxXudpConcurrency).toIntOrNull()
-        ?: AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt()
 
 internal fun isSystemVpnSettingsAvailable(resolve: (Intent) -> Boolean): Boolean =
     resolve(Intent(Settings.ACTION_VPN_SETTINGS))
@@ -302,6 +290,9 @@ class SettingsViewModel(application: Application) : BaseViewModel(application) {
             dropdowns = _uiState.value.dropdowns + (setting to value),
         )
         MmkvManager.encodeSettings(setting.key, value)
+        if (setting == SettingDropdown.CoreLogLevel) {
+            LogUtil.refreshLogLevel()
+        }
         SettingsChangeManager.notifySettingChanged(setting.key)
     }
 

@@ -37,24 +37,18 @@ object CoreOutboundBuilder {
         }
 
         outbound ?: return null
-        val ret = updateOutboundWithGlobalSettings(outbound)
+        val ret = updateOutboundWithGlobalSettings(outbound, profileItem)
         if (!ret) return null
         return outbound
     }
 
     /** Applies global outbound options (mux, protocol-specific tweaks, etc.). */
-    private fun updateOutboundWithGlobalSettings(outbound: OutboundBean): Boolean {
+    private fun updateOutboundWithGlobalSettings(outbound: OutboundBean, profileItem: ProfileItem): Boolean {
         try {
-            var muxEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED, false)
+            var muxEnabled = profileItem.muxEnabled == true
             val protocol = outbound.protocol
-            if (protocol.equals(EConfigType.SHADOWSOCKS.name, true)
-                || protocol.equals(EConfigType.SOCKS.name, true)
-                || protocol.equals(EConfigType.HTTP.name, true)
-                || protocol.equals(EConfigType.TROJAN.name, true)
-                || protocol.equals(EConfigType.WIREGUARD.name, true)
-                || protocol.equals(EConfigType.HYSTERIA2.name, true)
-                || protocol.equals(EConfigType.HYSTERIA.name, true)
-                || protocol.equals(EConfigType.MASQUE.name, true)
+            if (!(protocol.equals(EConfigType.VLESS.name, true)
+                || protocol.equals(EConfigType.VMESS.name, true))
             ) {
                 muxEnabled = false
             } else if (outbound.streamSettings?.network == NetworkType.XHTTP.type) {
@@ -62,23 +56,35 @@ object CoreOutboundBuilder {
             }
 
             if (outbound.streamSettings?.network == NetworkType.XDRIVE.type) {
-                // Xray refuses xdrive unless Mux.Cool carries every connection.
-                outbound.mux = buildXdriveMux(
-                    concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8"),
-                    xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY),
-                    xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject"),
+                // Xray-core refuses an xdrive outbound unless Mux carries every connection,
+                // so the profile mux switch does not apply to this transport.
+                outbound.settings = outbound.settings ?: OutboundBean.OutSettingsBean()
+                outbound.settings!!.multiplex = buildXdriveMux(
+                    maxInnerConns = profileItem.muxMaxInnerConns,
+                    xudpMaxInnerConns = profileItem.muxXudpMaxInnerConns,
+                    xudpProxyUDP443 = profileItem.muxXudpProxyUDP443,
+                    maxReuseTimes = profileItem.muxMaxReuseTimes,
+                    xudpMaxReuseTimes = profileItem.muxXudpMaxReuseTimes,
                 )
             } else if (muxEnabled) {
-                outbound.mux?.enabled = true
-                outbound.mux?.concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8").orEmpty().toInt()
-                outbound.mux?.xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY).orEmpty().toInt()
-                outbound.mux?.xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
-                if (protocol.equals(EConfigType.VLESS.name, true) && outbound.settings?.flow?.isNotEmpty() == true) {
-                    outbound.mux?.concurrency = -1
-                }
+                // XTLS Vision owns the TCP stream, so only the XUDP pool can be multiplexed.
+                val xtlsFlow = protocol.equals(EConfigType.VLESS.name, true)
+                    && !outbound.settings?.flow.isNullOrEmpty()
+                outbound.settings = outbound.settings ?: OutboundBean.OutSettingsBean()
+                outbound.settings!!.multiplex = OutboundBean.OutSettingsBean.MuxBean(
+                    maxInnerConns = if (xtlsFlow) null else {
+                        profileItem.muxMaxInnerConns?.takeIf { it > 0 }
+                            ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt()
+                    },
+                    xudpMaxInnerConns = profileItem.muxXudpMaxInnerConns?.takeIf { it >= 0 }
+                        ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+                    xudpProxyUDP443 = profileItem.muxXudpProxyUDP443
+                        ?.takeIf { it == "reject" || it == "allow" || it == "skip" },
+                    maxReuseTimes = if (xtlsFlow) null else profileItem.muxMaxReuseTimes?.takeIf { it >= 0 },
+                    xudpMaxReuseTimes = profileItem.muxXudpMaxReuseTimes?.takeIf { it >= 0 },
+                )
             } else {
-                outbound.mux?.enabled = false
-                outbound.mux?.concurrency = -1
+                outbound.settings?.multiplex = null
             }
 
         } catch (e: Exception) {
@@ -124,12 +130,16 @@ object CoreOutboundBuilder {
 
     // ── Per-protocol builders — implementations are identical to each *Fmt.toOutbound ──
 
+    private fun parseValidPort(raw: String?): Int? =
+        raw?.trim()?.toIntOrNull()?.takeIf { it in 1..65535 }
+
     private fun toOutboundVmess(profileItem: ProfileItem): OutboundBean? {
+        val port = parseValidPort(profileItem.serverPort) ?: return null
         val outboundBean = createInitOutbound(EConfigType.VMESS)
 
         outboundBean?.settings?.let { settings ->
             settings.address = getServerAddress(profileItem)
-            settings.port = profileItem.serverPort.orEmpty().toInt()
+            settings.port = port
             settings.id = profileItem.password.orEmpty()
             settings.security = profileItem.method
             settings.level = AppConfig.DEFAULT_LEVEL
@@ -147,11 +157,12 @@ object CoreOutboundBuilder {
     }
 
     private fun toOutboundVless(profileItem: ProfileItem): OutboundBean? {
+        val port = parseValidPort(profileItem.serverPort) ?: return null
         val outboundBean = createInitOutbound(EConfigType.VLESS)
 
         outboundBean?.settings?.let { settings ->
             settings.address = getServerAddress(profileItem)
-            settings.port = profileItem.serverPort.orEmpty().toInt()
+            settings.port = port
             settings.id = profileItem.password.orEmpty()
             settings.encryption = profileItem.method
             settings.flow = if (profileItem.network == NetworkType.XDRIVE.type) null else profileItem.flow
@@ -170,11 +181,12 @@ object CoreOutboundBuilder {
     }
 
     private fun toOutboundShadowsocks(profileItem: ProfileItem): OutboundBean? {
+        val port = parseValidPort(profileItem.serverPort) ?: return null
         val outboundBean = createInitOutbound(EConfigType.SHADOWSOCKS)
 
         outboundBean?.settings?.let { settings ->
             settings.address = getServerAddress(profileItem)
-            settings.port = profileItem.serverPort.orEmpty().toInt()
+            settings.port = port
             settings.password = profileItem.password
             settings.method = profileItem.method
             settings.level = AppConfig.DEFAULT_LEVEL
@@ -192,11 +204,12 @@ object CoreOutboundBuilder {
     }
 
     private fun toOutboundTrojan(profileItem: ProfileItem): OutboundBean? {
+        val port = parseValidPort(profileItem.serverPort) ?: return null
         val outboundBean = createInitOutbound(EConfigType.TROJAN)
 
         outboundBean?.settings?.let { settings ->
             settings.address = getServerAddress(profileItem)
-            settings.port = profileItem.serverPort.orEmpty().toInt()
+            settings.port = port
             settings.password = profileItem.password
             settings.flow = profileItem.flow
             settings.level = AppConfig.DEFAULT_LEVEL
@@ -214,11 +227,12 @@ object CoreOutboundBuilder {
     }
 
     private fun toOutboundSocks(profileItem: ProfileItem): OutboundBean? {
+        val port = parseValidPort(profileItem.serverPort) ?: return null
         val outboundBean = createInitOutbound(EConfigType.SOCKS)
 
         outboundBean?.settings?.let { settings ->
             settings.address = getServerAddress(profileItem)
-            settings.port = profileItem.serverPort.orEmpty().toInt()
+            settings.port = port
             settings.level = AppConfig.DEFAULT_LEVEL
             if (profileItem.username.isNotNullEmpty()) {
                 settings.user = profileItem.username.orEmpty()
@@ -230,11 +244,12 @@ object CoreOutboundBuilder {
     }
 
     private fun toOutboundHttp(profileItem: ProfileItem): OutboundBean? {
+        val port = parseValidPort(profileItem.serverPort) ?: return null
         val outboundBean = createInitOutbound(EConfigType.HTTP)
 
         outboundBean?.settings?.let { settings ->
             settings.address = getServerAddress(profileItem)
-            settings.port = profileItem.serverPort.orEmpty().toInt()
+            settings.port = port
             settings.level = AppConfig.DEFAULT_LEVEL
             if (profileItem.username.isNotNullEmpty()) {
                 settings.user = profileItem.username.orEmpty()
@@ -290,7 +305,11 @@ object CoreOutboundBuilder {
             }
             wireguard.mtu = profileItem.mtu
             wireguard.remoteDNS = remotes
-            wireguard.reserved = profileItem.reserved?.takeIf { it.isNotBlank() }?.split(",")?.filter { it.isNotBlank() }?.map { it.trim().toInt() }
+            wireguard.reserved = profileItem.reserved
+                ?.takeIf { it.isNotBlank() }
+                ?.split(",")
+                ?.mapNotNull { it.trim().toIntOrNull() }
+                ?.takeIf { it.isNotEmpty() }
         }
 
         if (!profileItem.finalMask.isNullOrBlank()) {
@@ -304,35 +323,42 @@ object CoreOutboundBuilder {
     }
 
     private fun toOutboundHysteria2(profileItem: ProfileItem): OutboundBean? {
+        val port = parseValidPort(profileItem.serverPort) ?: return null
         val outboundBean = createInitOutbound(EConfigType.HYSTERIA2) ?: return null
-        profileItem.network = NetworkType.HYSTERIA.type
-        profileItem.alpn = "h3"
+        val item = profileItem.copy(
+            network = NetworkType.HYSTERIA.type,
+            security = profileItem.security?.nullIfBlank() ?: AppConfig.TLS,
+            alpn = "h3",
+        )
 
         outboundBean.settings?.let { server ->
-            server.address = getServerAddress(profileItem)
-            server.port = profileItem.serverPort.orEmpty().toInt()
+            server.address = getServerAddress(item)
+            server.port = port
             server.version = 2
         }
 
         val sni = outboundBean.streamSettings?.let {
-            populateTransportSettings(it, profileItem)
+            populateTransportSettings(it, item)
         }
 
         outboundBean.streamSettings?.let {
-            populateTlsSettings(it, profileItem, sni)
+            populateTlsSettings(it, item, sni)
         }
 
         return outboundBean
     }
 
     private fun toOutboundMasque(profileItem: ProfileItem): OutboundBean? {
+        val port = parseValidPort(profileItem.serverPort) ?: return null
         val outboundBean = createInitOutbound(EConfigType.MASQUE) ?: return null
-        profileItem.network = NetworkType.MASQUE.type
-        profileItem.security = AppConfig.TLS
-        profileItem.insecure = false
-        profileItem.alpn = profileItem.alpn?.trim()?.nullIfBlank() ?: "h3"
+        val item = profileItem.copy(
+            network = NetworkType.MASQUE.type,
+            security = AppConfig.TLS,
+            insecure = false,
+            alpn = profileItem.alpn?.trim()?.nullIfBlank() ?: "h3",
+        )
 
-        val rawAddresses = profileItem.localAddress
+        val rawAddresses = item.localAddress
             ?.split(",")
             ?.map { it.trim() }
             ?.filter { it.isNotEmpty() }
@@ -348,7 +374,7 @@ object CoreOutboundBuilder {
 
         val defaultDns = AppConfig.MASQUE_LOCAL_REMOTE_DNS.split(",").map { it.trim() }
 
-        val rawDNS = profileItem.remoteDNS
+        val rawDNS = item.remoteDNS
             ?.split(",")
             ?.map { it.trim() }
             ?.filter { it.isNotEmpty() }
@@ -363,15 +389,15 @@ object CoreOutboundBuilder {
         }
 
         outboundBean.settings?.let { masque ->
-            masque.address = getServerAddress(profileItem)
-            masque.port = profileItem.serverPort.orEmpty().toInt()
+            masque.address = getServerAddress(item)
+            masque.port = port
             masque.remoteDNS = remotes
         }
 
-        val warp = if (!profileItem.secretKey.isNullOrBlank() || !profileItem.publicKey.isNullOrBlank()) {
+        val warp = if (!item.secretKey.isNullOrBlank() || !item.publicKey.isNullOrBlank()) {
             OutboundBean.StreamSettingsBean.MasqueSettingsBean.WarpBean(
-                privateKey = profileItem.secretKey.orEmpty(),
-                publicKey = profileItem.publicKey.orEmpty(),
+                privateKey = item.secretKey.orEmpty(),
+                publicKey = item.publicKey.orEmpty(),
                 address = addresses,
             )
         } else {
@@ -379,13 +405,13 @@ object CoreOutboundBuilder {
         }
         val sni = outboundBean.streamSettings?.let {
             it.masqueSettings = OutboundBean.StreamSettingsBean.MasqueSettingsBean(
-                host = profileItem.host.nullIfBlank(),
-                path = profileItem.path.nullIfBlank(),
+                host = item.host.nullIfBlank(),
+                path = item.path.nullIfBlank(),
                 warp = warp,
             )
-            if (!profileItem.headers.isNullOrBlank()) {
+            if (!item.headers.isNullOrBlank()) {
                 try {
-                    val headers = JsonUtil.fromJson(profileItem.headers.orEmpty(), JsonObject::class.java)
+                    val headers = JsonUtil.fromJson(item.headers.orEmpty(), JsonObject::class.java)
                     if (headers == null || headers.entrySet().any {
                             !it.value.isJsonPrimitive || !it.value.asJsonPrimitive.isString
                         }
@@ -401,13 +427,13 @@ object CoreOutboundBuilder {
                     return null
                 }
             }
-            populateTransportSettings(it, profileItem)
+            populateTransportSettings(it, item)
         }
 
         outboundBean.streamSettings?.let {
-            val tlsProfile = profileItem.copy(
+            val tlsProfile = item.copy(
                 publicKey = null,
-                fingerPrint = if (profileItem.alpn == "h2") profileItem.fingerPrint else null,
+                fingerPrint = if (item.alpn == "h2") item.fingerPrint else null,
                 echConfigList = null,
             )
             populateTlsSettings(it, tlsProfile, sni)
@@ -468,20 +494,25 @@ object CoreOutboundBuilder {
     }
 
     /**
-     * Mux settings for xdrive: always enabled and coerced into the ranges
-     * Xray-core accepts for this transport.
+     * Mux settings for an xdrive outbound: always enabled, with the user's mux preferences
+     * coerced into the ranges Xray-core accepts for xdrive (no negative pool sizes, no "skip").
      */
     fun buildXdriveMux(
-        concurrency: String?,
-        xudpConcurrency: String?,
+        maxInnerConns: Int?,
+        xudpMaxInnerConns: Int?,
         xudpProxyUDP443: String?,
-    ): OutboundBean.MuxBean = OutboundBean.MuxBean(
-        enabled = true,
-        concurrency = concurrency?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: 8,
-        xudpConcurrency = xudpConcurrency?.trim()?.toIntOrNull()?.takeIf { it >= 0 }
-            ?: AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt(),
-        xudpProxyUDP443 = xudpProxyUDP443?.takeIf { it.isNotBlank() && it != "skip" } ?: "reject",
-    )
+        maxReuseTimes: Int? = null,
+        xudpMaxReuseTimes: Int? = null,
+    ): OutboundBean.OutSettingsBean.MuxBean =
+        OutboundBean.OutSettingsBean.MuxBean(
+            maxInnerConns = maxInnerConns?.takeIf { it > 0 }
+                ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt(),
+            xudpMaxInnerConns = xudpMaxInnerConns?.takeIf { it >= 0 }
+                ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+            xudpProxyUDP443 = xudpProxyUDP443?.takeIf { it == "reject" || it == "allow" },
+            maxReuseTimes = maxReuseTimes?.takeIf { it >= 0 },
+            xudpMaxReuseTimes = xudpMaxReuseTimes?.takeIf { it >= 0 },
+        )
 
     /**
      * Configures transport settings for an outbound connection.

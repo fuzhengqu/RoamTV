@@ -297,6 +297,32 @@ class MainViewModel(
             is MainAction.RemoveServer -> removeServerAndRefresh(action.guid)
             is MainAction.Search -> filterConfig(action.query)
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
+            is MainAction.RequestExternalImport -> {
+                val trimmed = action.configText.trim()
+                if (trimmed.isNotEmpty()) {
+                    _uiState.update {
+                        it.copy(
+                            pendingExternalImport = ExternalImportRequest(
+                                payload = trimmed,
+                                previewSummary = buildExternalImportPreview(trimmed),
+                            )
+                        )
+                    }
+                }
+            }
+
+            MainAction.ConfirmExternalImport -> {
+                val pending = _uiState.value.pendingExternalImport
+                _uiState.update { it.copy(pendingExternalImport = null) }
+                if (pending != null) {
+                    importBatchConfig(pending.payload)
+                }
+            }
+
+            MainAction.DismissExternalImport -> {
+                _uiState.update { it.copy(pendingExternalImport = null) }
+            }
+
             MainAction.LocateHandled -> consumeLocateTarget()
             is MainAction.ShareQRCode -> {
                 val bitmap = dataSource.share2QRCode(action.guid)

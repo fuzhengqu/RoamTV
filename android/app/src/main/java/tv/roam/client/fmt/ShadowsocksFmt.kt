@@ -5,6 +5,7 @@ import tv.roam.client.dto.entities.ProfileItem
 import tv.roam.client.enums.EConfigType
 import tv.roam.client.enums.NetworkType
 import tv.roam.client.extension.idnHost
+import tv.roam.client.util.Base64Util
 import tv.roam.client.util.LogUtil
 import tv.roam.client.util.Utils
 import java.net.URI
@@ -41,7 +42,7 @@ object ShadowsocksFmt : FmtBase() {
         val result = if (uri.userInfo.contains(":")) {
             uri.userInfo.split(":", limit = 2)
         } else {
-            Utils.decode(uri.userInfo).split(":", limit = 2)
+            Base64Util.decode(uri.userInfo).split(":", limit = 2)
         }
         if (result.count() == 2) {
             config.method = result.first()
@@ -92,12 +93,12 @@ object ShadowsocksFmt : FmtBase() {
         //part decode
         val indexS = result.indexOf("@")
         result = if (indexS > 0) {
-            Utils.decode(result.substring(0, indexS)) + result.substring(
+            Base64Util.decode(result.substring(0, indexS)) + result.substring(
                 indexS,
                 result.length
             )
         } else {
-            Utils.decode(result)
+            Base64Util.decode(result)
         }
 
         val legacyPattern = "^(.+?):(.*)@(.+?):(\\d+?)/?$".toRegex()
@@ -120,6 +121,6 @@ object ShadowsocksFmt : FmtBase() {
     fun toUri(config: ProfileItem): String {
         val pw = "${config.method}:${config.password}"
 
-        return toUri(config, Utils.encode(pw, true), null)
+        return toUri(config, Base64Util.encode(pw, true), null)
     }
 }

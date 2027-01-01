@@ -17,6 +17,8 @@ interface SubscriptionDataSource {
     fun save(guid: String, item: SubscriptionItem): String
     fun delete(guid: String)
     fun updateAll(): SubscriptionUpdateResult
+    fun updateOne(guid: String): SubscriptionUpdateResult
+    fun profileCount(guid: String): Int
     fun syncOne(guid: String)
     fun suggestions(): List<String>
 }
@@ -40,8 +42,21 @@ class SubscriptionRepository : SubscriptionDataSource {
         SettingsChangeManager.makeSetupGroupTab()
     }
 
-    override fun updateAll(): SubscriptionUpdateResult =
-        AngConfigManager.updateConfigViaSubAll()
+    override fun updateAll(): SubscriptionUpdateResult {
+        val result = AngConfigManager.updateConfigViaSubAll()
+        if (result.configCount > 0) SettingsChangeManager.makeSetupGroupTab()
+        return result
+    }
+
+    override fun updateOne(guid: String): SubscriptionUpdateResult {
+        val item = MmkvManager.decodeSubscription(guid) ?: return SubscriptionUpdateResult()
+        val result = AngConfigManager.updateConfigViaSub(SubscriptionCache(guid, item))
+        if (result.configCount > 0) SettingsChangeManager.makeSetupGroupTab()
+        return result
+    }
+
+    override fun profileCount(guid: String): Int =
+        MmkvManager.decodeServerList(guid).size
 
     override fun syncOne(guid: String) {
         SubscriptionUpdater.syncOne(subId = guid)

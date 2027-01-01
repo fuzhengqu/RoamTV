@@ -21,7 +21,7 @@ object MasqueFmt : FmtBase() {
 
         config.remarks = Utils.decodeURIComponent(uri.fragment.orEmpty()).let { it.ifEmpty { "none" } }
         config.server = uri.idnHost
-        config.serverPort = uri.port.toString()
+        config.serverPort = (if (uri.port == -1) AppConfig.DEFAULT_PORT else uri.port).toString()
         config.secretKey = uri.userInfo.orEmpty()
         config.publicKey = queryParam["publickey"].orEmpty()
         config.security = AppConfig.TLS

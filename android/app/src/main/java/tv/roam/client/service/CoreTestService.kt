@@ -133,8 +133,10 @@ class CoreTestService : Service() {
             worker.start()
         } else {
             MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_CANCEL, "", requestId)
-            NotificationHelper.stopForeground(this)
-            stopSelf(startId)
+            if (activeWorkers.isEmpty()) {
+                NotificationHelper.stopForeground(this)
+                stopSelf(startId)
+            }
         }
     }
 

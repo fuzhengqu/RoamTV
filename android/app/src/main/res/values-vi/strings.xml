@@ -196,12 +196,12 @@
     <string name="title_pref_auto_sort_after_test">Tự động sắp xếp sau khi kiểm tra</string>
     <string name="summary_pref_auto_sort_after_test">Kết quả kiểm tra có thể không chính xác;</string>
 
-    <string name="title_mux_settings">Cài đặt Mux</string>
-    <string name="title_pref_mux_enabled">Bật Mux</string>
-    <string name="summary_pref_mux_enabled">Nhanh hơn nhưng có thể làm kết nối không ổn định.\nTùy chỉnh cách xử lý TCP, UDP và QUIC bên dưới.</string>
-    <string name="title_pref_mux_concurrency">Số kết nối con TCP được ghép kênh (-1 đến 1024)</string>
-    <string name="title_pref_mux_xudp_concurrency">Số kết nối con XUDP được ghép kênh (-1 đến 1024)</string>
-    <string name="title_pref_mux_xudp_quic">Phương pháp xử lý lưu lượng QUIC</string>
+    <string name="server_lab_mux_enabled">Bật Mux</string>
+    <string name="server_lab_mux_max_inner_conns">Số kết nối con TCP tối đa</string>
+    <string name="server_lab_mux_max_reuse_times">Số lần tái sử dụng TCP tối đa</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Số kết nối con XUDP tối đa</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Số lần tái sử dụng XUDP tối đa</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Phương pháp xử lý lưu lượng UDP/443</string>
     <string-array name="mux_xudp_quic_entries">
         <item>Từ chối</item>
         <item>Cho phép</item>
@@ -642,6 +642,8 @@
     <string name="tv_import_text_hint">Dán URL đăng ký hoặc nội dung cấu hình.</string>
     <string name="tv_import_empty">Không có nội dung để nhập.</string>
     <string name="tv_import_read_error">Không thể đọc tệp đã chọn.</string>
+    <string name="tv_external_import_title">Nhập cấu hình?</string>
+    <string name="tv_external_import_message">Một ứng dụng bên ngoài đã gửi cấu hình này:\n%1$s\n\nHãy kiểm tra trước khi nhập.</string>
     <string name="tv_pairing_title">Ghép nối với điện thoại</string>
     <string name="tv_pairing_scan">Quét bằng camera điện thoại và gửi một hoặc nhiều cấu hình.</string>
     <string name="tv_pairing_address">Địa chỉ TV: %1$s</string>

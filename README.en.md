@@ -70,7 +70,7 @@ builds a TUN through the bundled `libhevsockstun.so`.
 
 ## Protocols and ABIs
 
-The bundled **Xray-core 26.11.9** carries VLESS (including Reality and XTLS
+The bundled **Xray-core 26.12.22** carries VLESS (including Reality and XTLS
 flows), VMess, Shadowsocks, Trojan, WireGuard, MASQUE (+WARP), xdrive (Google
 Drive, S3, template, local), SOCKS/HTTP outbound, and custom JSON through
 single-outbound injection.

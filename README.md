@@ -47,7 +47,7 @@ RoamTV 不提供代理服务器、账号或 VPN 服务。你需要自备节点�
 
 ## 协议与 ABI
 
-内置 **Xray-core 26.11.9** 支持 VLESS（含 Reality 和 XTLS 流控）、VMess、Shadowsocks、Trojan、WireGuard、MASQUE (+WARP)、xdrive（Google Drive、S3、template、local）、SOCKS/HTTP 出站，以及单条 outbound 注入的自定义 JSON。
+内置 **Xray-core 26.12.22** 支持 VLESS（含 Reality 和 XTLS 流控）、VMess、Shadowsocks、Trojan、WireGuard、MASQUE (+WARP)、xdrive（Google Drive、S3、template、local）、SOCKS/HTTP 出站，以及单条 outbound 注入的自定义 JSON。
 
 Hysteria2 的编辑字段和分享链接解析仍保留，以兼容导入的配置；但内置 Xray 核心没有 Hysteria2 出站，TUIC 也未实现。实际连接请使用上面的协议。
 

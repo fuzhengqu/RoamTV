@@ -13,6 +13,15 @@ import tv.roam.client.util.LogUtil
 import java.lang.ref.SoftReference
 
 class CoreProxyOnlyService : Service(), ServiceControl {
+    private val lifecycle = ManagedServiceLifecycle(
+        modeLabel = "Proxy",
+        ensureForeground = { NotificationManager.ensureForeground() },
+        isActiveRunning = { CoreServiceManager.isRunning() },
+        runSetupAttempt = { CoreServiceManager.startCoreLoop(null) },
+        teardownResources = { CoreServiceManager.stopCoreLoop() },
+        stopSelf = { stopSelf() },
+    )
+
     /**
      * Initializes the service.
      */
@@ -30,29 +39,15 @@ class CoreProxyOnlyService : Service(), ServiceControl {
      * @return The start mode.
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        NotificationManager.ensureForeground()
-        LogUtil.i(AppConfig.TAG, "StartCore-Proxy: Service command received")
-
-        if (CoreServiceManager.isRunning()) {
-            LogUtil.i(AppConfig.TAG, "StartCore-Proxy: Core is already running")
-            return START_STICKY
-        }
-
-        if (!CoreServiceManager.startCoreLoop(null)) {
-            LogUtil.e(AppConfig.TAG, "StartCore-Proxy: Failed to start core loop")
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        return START_STICKY
+        return lifecycle.onStartCommand()
     }
 
     /**
      * Destroys the service.
      */
     override fun onDestroy() {
+        lifecycle.onDestroy()
         super.onDestroy()
-        CoreServiceManager.stopCoreLoop()
     }
 
     /**
@@ -74,7 +69,7 @@ class CoreProxyOnlyService : Service(), ServiceControl {
      * Stops the service.
      */
     override fun stopService() {
-        stopSelf()
+        lifecycle.requestStop()
     }
 
     /**

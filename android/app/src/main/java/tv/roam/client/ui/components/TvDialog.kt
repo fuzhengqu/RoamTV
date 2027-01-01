@@ -1,6 +1,7 @@
 package tv.roam.client.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ fun TvDialog(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val modalShape = RoundedCornerShape(24.dp)
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
@@ -49,7 +51,7 @@ fun TvDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.72f))
+                .background(Color.Black.copy(alpha = 0.76f))
                 .imePadding()
                 .padding(32.dp),
             contentAlignment = Alignment.Center,
@@ -57,8 +59,9 @@ fun TvDialog(
             Surface(
                 modifier = modifier
                     .fillMaxWidth(0.78f)
-                    .widthIn(max = 760.dp),
-                shape = RoundedCornerShape(24.dp),
+                    .widthIn(max = 760.dp)
+                    .border(1.dp, TvColors.Border, modalShape),
+                shape = modalShape,
                 colors = SurfaceDefaults.colors(
                     containerColor = TvColors.Surface,
                     contentColor = TvColors.Text,

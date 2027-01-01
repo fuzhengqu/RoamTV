@@ -196,12 +196,12 @@
     <string name="title_pref_auto_sort_after_test">测试后自动排序</string>
     <string name="summary_pref_auto_sort_after_test">测试结果可能不准确</string>
 
-    <string name="title_mux_settings">Mux 多路复用设置</string>
-    <string name="title_pref_mux_enabled">启用 Mux 多路复用</string>
-    <string name="summary_pref_mux_enabled">速度更快，但可能导致连接不稳定。\n可在下方自定义 TCP、UDP 和 QUIC 的处理方式。</string>
-    <string name="title_pref_mux_concurrency">TCP 复用子连接数（可填 -1 至 1024）</string>
-    <string name="title_pref_mux_xudp_concurrency">XUDP 复用子连接数（可填 -1 至 1024）</string>
-    <string name="title_pref_mux_xudp_quic">QUIC 流量处理方式</string>
+    <string name="server_lab_mux_enabled">启用 Mux 多路复用</string>
+    <string name="server_lab_mux_max_inner_conns">TCP 最大内部连接数</string>
+    <string name="server_lab_mux_max_reuse_times">TCP 最大复用次数</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">XUDP 最大内部连接数</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">XUDP 最大复用次数</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">UDP/443 流量处理方式</string>
     <string-array name="mux_xudp_quic_entries">
         <item>拒绝</item>
         <item>允许</item>
@@ -642,6 +642,8 @@
     <string name="tv_import_text_hint">粘贴订阅链接或配置内容。</string>
     <string name="tv_import_empty">没有可导入的内容。</string>
     <string name="tv_import_read_error">无法读取所选文件。</string>
+    <string name="tv_external_import_title">导入配置？</string>
+    <string name="tv_external_import_message">外部应用发送了以下配置：\n%1$s\n\n导入前请确认内容。</string>
     <string name="tv_pairing_title">与手机配对</string>
     <string name="tv_pairing_scan">用手机相机扫码，可连续发送多个配置。</string>
     <string name="tv_pairing_address">电视地址：%1$s</string>
