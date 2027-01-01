@@ -105,6 +105,16 @@ known gap.
 
 ## Review log
 
+- 2027-01-01: released v1.23 (`chore(release): v1.23`, annotated tag `v1.23`,
+  GitHub Release `RoamTV v1.23`). The tag run of `Build APK` passed and
+  uploaded 10 release-signed APKs (Play Store and F-Droid), 10 `.sig` files,
+  `RoamTV-public-key.asc` and `RoamTV-v1.23-source.zip`. All 10 detached
+  signatures verify with GPG key `D0BB 2B50 A02D 764C 6AC6 401D 29D5 4B8B 1387 36F0`;
+  the source archive contains the `AndroidLibXrayLite` submodule reference and
+  `android/app/libs/libv2ray.aar` without `.tooling` or a root `.git`. The
+  official universal APK (`versionCode=4000123`, `versionName=1.23`) installed
+  and launched on an API 37 x86_64 emulator and About showed
+  `Version v1.23 (Lib v41, Xray-core v26.12.31)` with no crash entries.
 - 2027-01-01: verified v1.23 on a physical Sony BRAVIA 4K VH2 (Android 12 /
   API 31, `armeabi-v7a`) upgraded in place from v1.22 with the local
   release-signed `RoamTV_1.23_armeabi-v7a.apk` via `adb install -r`; all three
