@@ -19,8 +19,8 @@ android {
         applicationId = "tv.roam.client"
         minSdk = 26
         targetSdk = 37
-        versionCode = 122
-        versionName = "1.22"
+        versionCode = 123
+        versionName = "1.23"
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
