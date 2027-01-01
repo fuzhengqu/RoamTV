@@ -35,7 +35,7 @@ Rules:
   fixed per-ABI offset in `android/app/build.gradle.kts`; the offset is
   deterministic and still increments with the declared code.
 
-The current source version is `1.23` (`versionCode = 123`). The first public
+The current source version is `1.24` (`versionCode = 124`). The first public
 version was `0.01` (`versionCode = 1`). Development debug APKs use the same
 version code but a different signing key; testers must uninstall a debug build
 before installing a release APK.
@@ -60,8 +60,8 @@ Only create a git tag for:
 
 Tag-only versions have no GitHub Release and no signed APK assets. Testers can
 use CI debug artifacts or build locally. A patch release may be published when
-the user explicitly asks for binary distribution of a fix; v1.01 was published
-this way.
+the user explicitly asks for binary distribution of a fix; v1.01 and v1.24
+were published this way.
 
 ## Planned cadence
 
